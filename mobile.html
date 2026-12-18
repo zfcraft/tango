@@ -1139,52 +1139,89 @@ setTimeout(pickVoice, 500);
 setTimeout(pickVoice, 1600);
 
 /* ============================================================
-   音频播放（单元素复用 + iOS 解锁）
+   音频播放（单元素复用 + 音频驱动的停顿计时）
+   切到后台 / 锁屏后浏览器会冻结 setTimeout，但 <audio> 的
+   播放和 ended 事件不受影响，所以发音、停顿、提示音全部
+   交给同一个 audio 元素排队播放，离开浏览器也能继续听写。
    ============================================================ */
 const audioEl = new Audio();
 audioEl.preload = 'auto';
-const SILENT = 'data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
-let unlocked = false;
+audioEl.setAttribute('playsinline', '');
+
+/* 用 WAV 即时生成静音片段（停顿）与提示音，按需缓存 */
+const clipCache = new Map();
+function clipUrl(ms, freq){
+  ms = Math.max(1, Math.round(ms));
+  const key = (freq ? 'b:' : 's:') + ms;
+  if(clipCache.has(key)) return clipCache.get(key);
+  const sr = 16000, n = Math.max(1, Math.round(sr * ms / 1000));
+  const buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+  const tag = (o, s) => { for(let i = 0; i < 4; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  tag(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); tag(8, 'WAVE');
+  tag(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  tag(36, 'data'); dv.setUint32(40, n * 2, true);
+  if(freq){
+    for(let i = 0; i < n; i++){
+      const t = i / sr;
+      const env = Math.min(1, t / 0.01) * Math.exp(-t * 11);
+      dv.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * freq * t) * 0.22 * env * 32767), true);
+    }
+  }
+  const url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  clipCache.set(key, url);
+  return url;
+}
+
+/* 首次触屏/点击时用同一个 audio 元素播一个极短片段，解锁移动端播放权限 */
+let audioUnlocked = false;
 function unlockAudio(){
-  if(unlocked) return;
-  unlocked = true;
+  if(audioUnlocked) return;
+  audioUnlocked = true;
   try{
-    const a = new Audio(SILENT);
-    a.volume = 0.01;
-    a.play().then(()=>{ a.pause(); }).catch(()=>{});
+    audioEl.src = clipUrl(1);
+    const p = audioEl.play();
+    if(p && p.catch) p.catch(()=>{});
   }catch(e){}
 }
 document.addEventListener('touchstart', unlockAudio, { once:true, passive:true });
 document.addEventListener('mousedown', unlockAudio, { once:true });
 
-let currentAudio = null;
-function stopAudio(){
-  if(currentAudio){
-    try{ currentAudio.pause(); }catch(e){}
-    currentAudio = null;
-  }
-  try{ audioEl.pause(); }catch(e){}
+/* 播放单个音频片段。结果：true 播完 / false 失败 / null 被打断 */
+function playClip(src, rate){
+  return new Promise(resolve => {
+    let done = false;
+    const finish = res => {
+      if(done) return; done = true;
+      audioEl.onended = audioEl.onerror = null;
+      if(currentResolve === finish) currentResolve = null;
+      resolve(res === undefined ? null : res);
+    };
+    currentResolve = finish;
+    audioEl.onended = () => finish(true);
+    audioEl.onerror = () => finish(false);
+    try{ audioEl.pause(); }catch(e){}
+    audioEl.src = src;
+    audioEl.playbackRate = rate || 1;
+    try{
+      const p = audioEl.play();
+      if(p && p.catch) p.catch(err => {
+        if(err && /NotAllowed/i.test(String(err.name || ''))) showGate();
+        finish(false);
+      });
+    }catch(e){ finish(false); }
+  });
 }
+function stopAudio(){ try{ audioEl.pause(); }catch(e){} }
 
-function speakWord(w, token){
+/* 优先播放本地真人音频，缺失或加载失败时回退浏览器朗读 */
+async function speakWord(w, token){
+  if(token !== undefined && token !== runToken) return;
   if(w && w.a){
-    return new Promise(resolve => {
-      try{ audioEl.pause(); }catch(e){}
-      audioEl.src = w.a;
-      audioEl.playbackRate = state.settings.rate || 1;
-      currentAudio = audioEl;
-      let done = false;
-      const finish = () => { if(done) return; done = true; if(currentAudio === audioEl) currentAudio = null; resolve(); };
-      const fallback = (err) => {
-        if(done) return;
-        done = true;
-        if(err && /NotAllowed/i.test(String(err.name || err))) showGate();
-        speak(cleanText(w.r || w.k), token).then(resolve);
-      };
-      audioEl.onended = finish;
-      audioEl.onerror = () => fallback('media');
-      try{ audioEl.play().catch(fallback); }catch(e){ fallback(e); }
-    });
+    const r = await playClip(w.a, state.settings.rate || 1);
+    if(r === null) return;
+    if(token !== undefined && token !== runToken) return;
+    if(r === true) return;
   }
   return speak(cleanText((w && (w.r || w.k)) || ''), token);
 }
@@ -1223,21 +1260,10 @@ function resumePlayback(){
   else if(state.words.length) speakWord(state.words[0]);
 }
 
-/* 提示音 */
-let actx = null;
-function beep(){
-  if(!state.settings.beep) return;
-  try{
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if(actx.state === 'suspended') actx.resume();
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'sine'; o.frequency.value = 1046;
-    g.gain.setValueAtTime(0.0001, actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.05, actx.currentTime + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.12);
-    o.connect(g); g.connect(actx.destination);
-    o.start(); o.stop(actx.currentTime + 0.14);
-  }catch(e){}
+/* 提示音（同样走 audio 元素，切到后台也能响） */
+function beep(token){
+  if(!state.settings.beep) return Promise.resolve(null);
+  return playClip(clipUrl(170, 1046), 1);
 }
 
 /* ============================================================
@@ -1779,20 +1805,38 @@ function useVoice(encoded){
 }
 
 /* ============================================================
+   锁屏 / 通知栏控制（Media Session）
+   ============================================================ */
+const inDictation = () => state.stack.includes('dictation');
+if('mediaSession' in navigator){
+  try{
+    const ms = navigator.mediaSession;
+    const bind = (a, fn) => { try{ ms.setActionHandler(a, fn); }catch(e){} };
+    bind('play', () => { if(inDictation() && state.paused) togglePause(); });
+    bind('pause', () => { if(inDictation() && !state.paused) togglePause(); });
+    bind('previoustrack', () => { if(inDictation()) jump(-1); });
+    bind('nexttrack', () => { if(inDictation()) jump(1); });
+  }catch(e){}
+}
+function updateMediaMeta(){
+  try{
+    if(!('mediaSession' in navigator) || typeof MediaMetadata !== 'function') return;
+    const n = state.settings.repeat;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: '第 ' + state.lesson + ' 課 听写',
+      artist: '第 ' + (state.idx + 1) + ' / ' + state.queue.length + ' 个 · 第 ' + (Math.min(state.rep, n - 1) + 1) + ' 遍',
+      album: 'Tango · 单词与听写'
+    });
+  }catch(e){}
+}
+
+/* ============================================================
    听写引擎
    ============================================================ */
+/* 停顿也用静音音频计时：后台 / 锁屏时 setTimeout 会被浏览器冻结，音频不会 */
 function nap(ms, token){
-  return new Promise(res => {
-    let remain = ms;
-    const tick = () => {
-      if(token !== runToken) return res();
-      const step = Math.min(remain, 80);
-      remain -= step;
-      if(remain <= 0) return res();
-      setTimeout(tick, step);
-    };
-    tick();
-  });
+  if(ms <= 0 || token !== runToken) return Promise.resolve();
+  return playClip(clipUrl(ms), 1);
 }
 
 async function runFrom(i0, r0){
@@ -1812,8 +1856,9 @@ async function runFrom(i0, r0){
     if(i === i0 && !r0){
       await nap(i === 0 ? 900 : 600, token);
       if(token !== runToken) return;
-      beep();
-      await nap(420, token);
+      await beep(token);
+      if(token !== runToken) return;
+      await nap(260, token);
     } else if(!r0 && i > 0){
       await nap(400, token);
     }
@@ -1825,8 +1870,8 @@ async function runFrom(i0, r0){
       renderRep();
       setPlaying(true);
       await speakWord(state.queue[i], token);
-      setPlaying(false);
       if(token !== runToken) return;
+      setPlaying(false);
       if(rep < s.repeat - 1){
         await nap(s.repeatGap * 1000, token);
         if(token !== runToken) return;
@@ -1859,6 +1904,7 @@ function startDictation(){
 
 function renderDictation(){
   $('#dtIdx').textContent = state.idx + 1;
+  updateMediaMeta();
   const bars = document.querySelectorAll('#dtBars i');
   bars.forEach((b, i) => {
     b.className = i < state.idx ? 'done' : (i === state.idx ? 'now' : '');
@@ -1873,6 +1919,7 @@ function renderRep(){
   const n = state.settings.repeat;
   const el = $('#dtRepText');
   if(el) el.textContent = '第 ' + (Math.min(state.rep, n - 1) + 1) + ' / ' + n + ' 遍';
+  updateMediaMeta();
 }
 function setPlaying(on){
   state.playing = on;
