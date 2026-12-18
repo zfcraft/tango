@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F0E9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="单词帖">
+<meta name="format-detection" content="telephone=no">
+<title>单词帖 · 移动版</title>
+<style>
+/* ============ tokens ============ */
+:root{
+  --bg:#F4F0E9;
+  --bg-elev:#ECE7DD;
+  --card:#FFFFFF;
+  --ink:#1C1A17;
+  --ink2:#6E6760;
+  --ink3:#7D7469;
+  --line:rgba(28,26,23,.10);
+  --line-soft:rgba(28,26,23,.06);
+  --accent:#B8413A;
+  --accent-deep:#99332D;
+  --accent-soft:rgba(184,65,58,.10);
+  --green:#4A7C59;
+  --green-soft:rgba(74,124,89,.12);
+  --fill:rgba(120,120,128,.12);
+  --nav:rgba(244,240,233,.93);
+  --sheet:#FBFAF7;
+  --desk:#E4DED2;
+  --shadow-1:0 1px 2px rgba(28,26,23,.05);
+  --shadow-2:0 14px 34px rgba(28,26,23,.16);
+  --r-card:14px;
+  --r-row:12px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
+  --font-jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",var(--font);
+  --font-serif:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#111110;
+    --bg-elev:#1A1917;
+    --card:#1C1B18;
+    --ink:#F2EDE4;
+    --ink2:#9E968C;
+    --ink3:#8B8279;
+    --line:rgba(255,255,255,.11);
+    --line-soft:rgba(255,255,255,.06);
+    --accent:#E2796F;
+    --accent-deep:#C4615A;
+    --accent-soft:rgba(226,121,111,.15);
+    --green:#87B896;
+    --green-soft:rgba(135,184,150,.16);
+    --fill:rgba(120,120,128,.26);
+    --nav:rgba(17,17,16,.94);
+    --sheet:#1A1917;
+    --desk:#080807;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4);
+    --shadow-2:0 14px 34px rgba(0,0,0,.55);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--font);
+  background:var(--desk);
+  color:var(--ink);
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+  height:100vh;height:100dvh;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input{font:inherit;color:inherit;background:none;border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+::selection{background:var(--accent-soft)}
+
+/* ============ app shell ============ */
+.app{
+  position:relative;width:100%;height:100vh;height:100dvh;
+  background:var(--bg);overflow:hidden;isolation:isolate;
+}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  background:var(--bg);z-index:1;isolation:isolate;
+}
+/* roots: crossfade */
+.screen[data-screen="lessons"],.screen[data-screen="settings"]{
+  opacity:0;visibility:hidden;transition:opacity .22s ease;
+}
+.screen[data-screen="lessons"].active,.screen[data-screen="settings"].active{
+  opacity:1;visibility:visible;
+}
+/* pushed: slide from right */
+.screen[data-screen="words"]{
+  z-index:5;transform:translateX(100%);
+  transition:transform .38s var(--ease);
+  box-shadow:-10px 0 30px rgba(0,0,0,.10);
+}
+.screen[data-screen="words"].active{transform:none}
+/* covers: slide up */
+.screen.cover{
+  z-index:10;transform:translateY(100%);
+  transition:transform .42s var(--ease);
+}
+.screen.cover.active{transform:none}
+[data-screen="dictation"]{
+  --bg:#171513;--bg-elev:#221F1B;--card:#211E1A;
+  --ink:#F4EFE6;--ink2:#9C948A;--ink3:#6E675E;
+  --line:rgba(255,255,255,.10);--line-soft:rgba(255,255,255,.05);
+  --accent:#E0716A;--accent-deep:#C9605A;
+  --accent-soft:rgba(224,113,106,.14);--fill:rgba(255,255,255,.10);
+  --nav:rgba(23,21,19,.78);
+  color:var(--ink);
+}
+
+/* ============ navbar ============ */
+.navbar{
+  position:relative;z-index:20;flex:0 0 auto;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:6px;
+  padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;
+  min-height:48px;
+  background:var(--nav);
+}
+.navbar::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:.5px;
+  background:var(--line);opacity:0;transition:opacity .2s ease;pointer-events:none;
+}
+.navbar>*{position:relative;z-index:1}
+.navbar.scrolled::after{opacity:1}
+.nav-side{display:flex;align-items:center;min-width:0}
+.nav-side.end{justify-content:flex-end}
+.nav-title{
+  font-size:16px;font-weight:600;letter-spacing:-.2px;
+  opacity:0;transition:opacity .18s ease;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;
+}
+.navbar.scrolled .nav-title{opacity:1}
+.nav-back{
+  display:inline-flex;align-items:center;gap:1px;
+  color:var(--accent);font-size:16px;font-weight:400;
+  min-height:44px;padding:0 6px 0 0;margin-left:-2px;
+  transition:opacity .15s ease;
+}
+.nav-back:active{opacity:.45}
+.nav-back svg{width:20px;height:20px;flex:0 0 auto}
+.nav-icon{
+  width:44px;height:44px;display:grid;place-items:center;
+  color:var(--accent);transition:opacity .15s ease,transform .12s ease;
+}
+.nav-icon:active{opacity:.45;transform:scale(.94)}
+.nav-icon svg{width:22px;height:22px}
+
+/* ============ scroll area ============ */
+.scroll{
+  flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom));
+}
+.scroll.has-bar{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.screen[data-screen="lessons"] .scroll,
+.screen[data-screen="settings"] .scroll{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.page{padding:0 16px}
+.large-title{
+  font-size:33px;line-height:1.12;font-weight:700;letter-spacing:-.7px;
+  padding:6px 0 2px;
+}
+.large-sub{font-size:14px;color:var(--ink2);margin:2px 0 16px;letter-spacing:-.1px}
+.section-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  padding:20px 4px 8px;
+  font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.1px;
+}
+.section-head .n{font-weight:400;color:var(--ink3);font-variant-numeric:tabular-nums}
+
+/* ============ stats ============ */
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--card);border-radius:var(--r-card);
+  box-shadow:var(--shadow-1);overflow:hidden;
+}
+.stat{padding:14px 8px;text-align:center;position:relative}
+.stat+.stat::before{
+  content:'';position:absolute;left:0;top:16px;bottom:16px;width:.5px;background:var(--line);
+}
+.stat b{
+  display:block;font-size:21px;font-weight:650;letter-spacing:-.4px;
+  font-variant-numeric:tabular-nums;line-height:1.2;
+}
+.stat span{display:block;font-size:11.5px;color:var(--ink3);margin-top:2px;letter-spacing:.1px}
+
+/* ============ inset list ============ */
+.list{background:var(--card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--shadow-1)}
+.row{
+  position:relative;display:flex;align-items:center;gap:12px;width:100%;
+  min-height:56px;padding:11px 14px;text-align:left;
+  background:transparent;transition:background .12s ease;
+}
+.row+.row::before{
+  content:'';position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--line);
+}
+.row:active{background:var(--bg-elev)}
+.row-main{min-width:0;flex:1 1 auto}
+.row-t{font-size:16.5px;font-weight:500;letter-spacing:-.2px;line-height:1.3}
+.row-s{
+  font-size:12.5px;color:var(--ink3);margin-top:2px;
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.row-s .dot{opacity:.5}
+.chev{flex:0 0 auto;width:16px;height:16px;color:var(--ink3);opacity:.75}
+.no-badge{
+  flex:0 0 auto;width:38px;height:38px;border-radius:11px;
+  display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent);
+  font-size:15px;font-weight:650;letter-spacing:-.3px;font-variant-numeric:tabular-nums;
+}
+
+/* ============ search ============ */
+.searchbar{
+  display:flex;align-items:center;gap:8px;
+  height:38px;padding:0 10px;margin:0 0 12px;
+  background:var(--fill);border-radius:11px;
+}
+.searchbar svg{width:16px;height:16px;color:var(--ink3);flex:0 0 auto}
+.searchbar input{flex:1 1 auto;min-width:0;font-size:16px;line-height:1;-webkit-appearance:none;appearance:none}
+.searchbar input::placeholder{color:var(--ink3)}
+.searchbar input::-webkit-search-cancel-button,
+.searchbar input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.searchbar .clear{
+  width:22px;height:22px;border-radius:50%;display:none;place-items:center;
+  background:rgba(120,120,128,.32);color:#fff;flex:0 0 auto;
+}
+.searchbar .clear svg{width:12px;height:12px;color:#fff}
+.searchbar.filled .clear{display:grid}
+
+/* ============ filter pills ============ */
+.pills{
+  display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;
+  margin:0 -16px 14px;padding:0 16px 2px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.pills::-webkit-scrollbar{display:none}
+.pill{
+  flex:0 0 auto;height:36px;padding:0 14px;border-radius:18px;
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--card);color:var(--ink2);
+  font-size:14px;letter-spacing:-.1px;
+  box-shadow:var(--shadow-1);transition:all .16s ease;
+}
+.pill:active{transform:scale(.96)}
+.pill.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.pill i{font-style:normal;font-size:11.5px;opacity:.55;font-variant-numeric:tabular-nums}
+
+/* ============ word row ============ */
+.word .row-main{gap:1px}
+.w-line1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.w-k{font-family:var(--font-jp);font-size:17.5px;font-weight:600;letter-spacing:-.2px;line-height:1.35}
+.w-ac{
+  font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;
+  border:.5px solid var(--line);border-radius:4px;padding:0 3px;line-height:1.4;
+}
+.w-ac.none{color:var(--ink3);border-color:transparent}
+.w-key{
+  display:inline-flex;align-items:center;gap:2px;
+  font-size:10.5px;font-weight:600;letter-spacing:.2px;
+  color:var(--accent);background:var(--accent-soft);
+  border-radius:4px;padding:1px 4px;
+}
+.w-key svg{width:9px;height:9px;fill:currentColor}
+.w-pos{
+  font-size:10.5px;color:var(--ink3);background:var(--fill);
+  border-radius:4px;padding:1px 4px;line-height:1.5;
+}
+.w-line2{display:flex;align-items:baseline;gap:5px;margin-top:1px;min-width:0}
+.w-r{font-family:var(--font-jp);font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.w-line2 .dot{color:var(--ink3);font-size:11px}
+.w-m{
+  font-size:14px;color:var(--ink);opacity:.92;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.w-play{
+  flex:0 0 auto;width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;
+  border:.6px solid var(--line);color:var(--accent);
+  transition:background .16s ease,transform .12s ease,color .16s ease;
+}
+.w-play svg{width:17px;height:17px}
+.w-play:active{transform:scale(.9)}
+.word.playing .w-play{background:var(--accent);border-color:var(--accent);color:#fff}
+.word.playing .w-k{color:var(--accent)}
+.empty{
+  padding:36px 20px;text-align:center;color:var(--ink3);font-size:13.5px;
+  background:var(--card);border-radius:var(--r-card);
+}
+
+/* ============ bottom bar ============ */
+.bottombar{
+  position:relative;z-index:15;flex:0 0 auto;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,var(--bg) 55%,rgba(0,0,0,0));
+}
+.btn-primary{
+  width:100%;height:50px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--accent);color:#fff;font-size:17px;font-weight:600;letter-spacing:-.2px;
+  box-shadow:0 8px 20px rgba(184,65,58,.26);
+  transition:transform .12s ease,background .12s ease,opacity .12s ease;
+}
+.btn-primary:active{transform:scale(.972);background:var(--accent-deep)}
+.btn-primary svg{width:19px;height:19px}
+.btn-primary .badge{
+  font-size:13px;font-weight:500;background:rgba(255,255,255,.22);
+  border-radius:999px;padding:1px 8px;margin-left:2px;
+}
+
+/* ============ tabbar ============ */
+.tabbar{
+  position:absolute;left:0;right:0;bottom:0;z-index:30;
+  display:flex;align-items:stretch;
+  padding:6px 0 calc(2px + env(safe-area-inset-bottom));
+  background:var(--nav);
+  border-top:.5px solid var(--line);
+  transition:transform .3s var(--ease);
+}
+.tabbar>*{position:relative;z-index:1}
+.tabbar.hide{transform:translateY(102%)}
+.tab{
+  flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-height:44px;color:var(--ink3);font-size:10px;letter-spacing:.1px;
+  transition:color .16s ease;
+}
+.tab svg{width:25px;height:25px}
+.tab.on{color:var(--accent)}
+.tab:active{opacity:.6}
+
+/* ============ segmented / controls ============ */
+.group{background:var(--card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--shadow-1)}
+.group .row{min-height:52px}
+.glabel{
+  font-size:12.5px;color:var(--ink3);padding:18px 4px 7px;letter-spacing:.2px;
+}
+.seg{
+  display:flex;gap:2px;padding:2px;border-radius:10px;
+  background:var(--fill);
+}
+.seg button{
+  flex:1 1 0;height:32px;border-radius:8px;
+  font-size:14px;color:var(--ink);font-weight:500;
+  transition:background .16s ease,box-shadow .16s ease,color .16s ease;
+  min-width:0;
+}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14);font-weight:600}
+.seg.wide button{font-size:13px}
+.field{padding:12px 14px 14px;position:relative}
+.field+.field::before,.field+.row::before,.row+.field::before{
+  content:'';position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--line);
+}
+.field-label{font-size:15px;letter-spacing:-.1px;margin-bottom:10px}
+.field .seg{width:100%}
+.input-group{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px 14px;flex-wrap:wrap;
+}
+.input-group .top{display:flex;align-items:baseline;justify-content:space-between;width:100%;gap:8px}
+.input-group .lab{font-size:15px}
+.input-group .val{font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.range{
+  -webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;
+}
+.range::-webkit-slider-runnable-track{
+  height:4px;border-radius:2px;
+  background:linear-gradient(to right,var(--accent) var(--p,50%),var(--fill) var(--p,50%));
+}
+.range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-11px;
+  box-shadow:0 1px 4px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.06);
+}
+.range::-moz-range-track{height:4px;border-radius:2px;background:var(--fill)}
+.range::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+/* iOS switch */
+.sw{
+  flex:0 0 auto;width:51px;height:31px;border-radius:16px;background:var(--fill);
+  position:relative;transition:background .22s ease;
+}
+.sw::after{
+  content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.22);
+  transition:transform .24s var(--ease);
+}
+.sw.on{background:var(--green)}
+.sw.on::after{transform:translateX(20px)}
+
+/* ============ sheet ============ */
+.backdrop{
+  position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.34);
+  opacity:0;visibility:hidden;transition:opacity .3s ease,visibility .3s;
+}
+.backdrop.on{opacity:1;visibility:visible}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;z-index:55;
+  display:flex;flex-direction:column;
+  max-height:88%;
+  background:var(--sheet);
+  border-radius:20px 20px 0 0;
+  box-shadow:0 -10px 40px rgba(0,0,0,.24);
+  transform:translateY(103%);
+  transition:transform .42s var(--ease);
+  will-change:transform;
+}
+.sheet.on{transform:none}
+.sheet-handle{
+  flex:0 0 auto;padding:7px 0 3px;display:grid;place-items:center;touch-action:none;
+}
+.sheet-handle i{width:36px;height:5px;border-radius:3px;background:rgba(120,120,128,.42)}
+.sheet-head{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:4px 16px 10px;gap:10px;
+}
+.sheet-head h2{font-size:17px;font-weight:650;letter-spacing:-.2px}
+.sheet-head .sub{font-size:12.5px;color:var(--ink3);margin-top:1px;font-weight:400}
+.sheet-x{
+  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  background:var(--fill);color:var(--ink2);
+}
+.sheet-x svg{width:14px;height:14px}
+.sheet-body{
+  flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 16px 8px;-webkit-overflow-scrolling:touch;
+}
+.sheet-foot{
+  flex:0 0 auto;padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top:.5px solid var(--line);background:var(--sheet);
+}
+.num-step{
+  display:flex;align-items:center;gap:12px;
+}
+.num-step b{
+  font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;
+  min-width:44px;text-align:center;letter-spacing:-.4px;
+}
+.stepbtn{
+  width:44px;height:36px;border-radius:10px;display:grid;place-items:center;
+  background:var(--fill);color:var(--ink2);transition:transform .1s ease,opacity .1s;
+}
+.stepbtn:active{transform:scale(.92);opacity:.7}
+.stepbtn svg{width:16px;height:16px}
+
+/* voice list */
+.v-item{display:flex;align-items:center;gap:10px;padding:11px 14px;position:relative;min-height:56px}
+.v-item+.v-item::before{content:'';position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--line)}
+.v-name{font-size:15px;font-weight:500}
+.v-meta{font-size:11.5px;color:var(--ink3);margin-top:1px}
+.v-acts{display:flex;gap:6px;flex:0 0 auto}
+.v-btn{
+  height:30px;padding:0 11px;border-radius:8px;font-size:12.5px;
+  background:var(--fill);color:var(--ink);transition:transform .1s ease;
+}
+.v-btn:active{transform:scale(.94)}
+.v-btn.use{background:var(--accent);color:#fff}
+.v-btn.cur{background:var(--accent-soft);color:var(--accent)}
+.cur-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+
+/* ============ dictation ============ */
+.dt-wrap{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.dt-top{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 8px;gap:8px;
+}
+.dt-meta{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:2px 20px 8px;font-size:12.5px;color:var(--ink2);
+  font-variant-numeric:tabular-nums;letter-spacing:.2px;
+}
+.dt-bars{display:flex;gap:3px;padding:0 20px;height:4px;align-items:stretch}
+.dt-bars i{flex:1 1 0;border-radius:2px;background:var(--fill);transition:background .3s ease}
+.dt-bars i.done{background:var(--ink3);opacity:.45}
+.dt-bars i.now{background:var(--accent)}
+.dt-stage{
+  flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:22px;padding:12px 24px 0;min-height:0;
+}
+.pulse{
+  position:relative;width:168px;height:168px;display:grid;place-items:center;flex:0 0 auto;
+}
+.pulse .ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1.5px solid var(--accent);opacity:0;
+}
+.pulse.on .ring{animation:ripple 2.6s ease-out infinite}
+.pulse.on .ring:nth-child(2){animation-delay:.9s}
+.pulse.on .ring:nth-child(3){animation-delay:1.8s}
+@keyframes ripple{
+  0%{transform:scale(.62);opacity:.5}
+  70%{opacity:.08}
+  100%{transform:scale(1);opacity:0}
+}
+.pulse .core{
+  width:104px;height:104px;border-radius:50%;
+  display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent);
+  transition:background .3s ease,transform .3s var(--ease);
+}
+.pulse.on .core{background:var(--accent);color:#fff;transform:scale(1.04)}
+.pulse .core svg{width:44px;height:44px}
+.pulse .core .pauseg{display:none}
+.pulse.on .core .waveg{display:none}
+.pulse.on .core .pauseg{display:block}
+.dt-hint{font-size:14px;color:var(--ink2);letter-spacing:.3px;min-height:20px;text-align:center}
+.dt-meta .right{display:inline-flex;align-items:center;gap:6px}
+.dt-meta .sep{opacity:.45}
+.ans{
+  width:min(312px,86vw);
+  background:var(--card);border-radius:16px;padding:16px 18px;
+  text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.34);
+  opacity:0;transform:translateX(-50%) translateY(10px) scale(.97);
+  transition:opacity .24s ease,transform .32s var(--ease);
+  pointer-events:none;visibility:hidden;
+  position:absolute;left:50%;bottom:calc(100% + 16px);z-index:3;
+  border:.5px solid var(--line);
+}
+.dt-stage-inner{position:relative;display:flex;flex-direction:column;align-items:center}
+.ans.show{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto;visibility:visible}
+.ans-k{font-family:var(--font-jp);font-size:26px;font-weight:650;letter-spacing:-.4px;line-height:1.3}
+.ans-r{font-family:var(--font-jp);font-size:14px;color:var(--ink2);margin-top:3px}
+.ans-m{font-size:14px;color:var(--ink2);margin-top:8px;padding-top:8px;border-top:.5px solid var(--line)}
+.ans-m .ac{color:var(--accent)}
+.dt-controls{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:22px;
+  padding:16px 20px 6px;
+}
+.dt-btn{
+  width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+  background:var(--fill);color:var(--ink);transition:transform .12s ease,opacity .12s;
+}
+.dt-btn:active{transform:scale(.9);opacity:.7}
+.dt-btn svg{width:22px;height:22px}
+.dt-play{
+  width:74px;height:74px;border-radius:50%;display:grid;place-items:center;
+  background:var(--accent);color:#fff;
+  box-shadow:0 10px 26px rgba(224,113,106,.34);
+  transition:transform .12s ease,background .16s ease;
+}
+.dt-play:active{transform:scale(.94)}
+.dt-play svg{width:30px;height:30px}
+.dt-foot{
+  flex:0 0 auto;display:flex;gap:10px;
+  padding:8px 20px calc(16px + env(safe-area-inset-bottom));
+}
+.dt-foot button{
+  flex:1 1 0;height:44px;border-radius:12px;font-size:14.5px;font-weight:500;
+  background:var(--fill);color:var(--ink);transition:transform .12s ease;
+}
+.dt-foot button:active{transform:scale(.97)}
+.dt-foot .exit{color:var(--ink2)}
+.dt-foot #peekBtn{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+/* ============ result ============ */
+.res-hero{padding:8px 0 20px;text-align:center}
+.res-ring{
+  width:96px;height:96px;margin:6px auto 14px;border-radius:50%;
+  display:grid;place-items:center;background:var(--green-soft);color:var(--green);
+}
+.res-ring svg{width:44px;height:44px}
+.res-hero h2{font-size:22px;font-weight:700;letter-spacing:-.4px}
+.res-hero p{font-size:13.5px;color:var(--ink2);margin-top:3px}
+.res-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);
+  border-radius:var(--r-card);box-shadow:var(--shadow-1);overflow:hidden;margin-bottom:16px;
+}
+.res-stats div{padding:16px 8px;text-align:center;position:relative}
+.res-stats div+div::before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:.5px;background:var(--line)}
+.res-stats b{display:block;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.res-stats span{font-size:11.5px;color:var(--ink3)}
+.res-item{padding:11px 14px;display:flex;align-items:center;gap:10px;width:100%;text-align:left;position:relative}
+.res-item+.res-item::before{content:'';position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--line)}
+.res-item .n{font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums;width:18px;flex:0 0 auto}
+.res-item .k{font-family:var(--font-jp);font-size:15.5px;font-weight:500}
+.res-item .r{font-family:var(--font-jp);font-size:11.5px;color:var(--ink3)}
+.res-item .m{font-size:12px;color:var(--ink2);margin-left:auto;padding-left:8px;text-align:right;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res-item:active{background:var(--bg-elev)}
+
+/* ============ misc ============ */
+.toast{
+  position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));z-index:70;
+  transform:translate(-50%,10px);background:rgba(28,26,23,.92);color:#fff;
+  font-size:13px;padding:9px 16px;border-radius:12px;opacity:0;
+  transition:opacity .22s ease,transform .22s var(--ease);pointer-events:none;
+  max-width:82%;text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.gate{
+  position:absolute;left:50%;bottom:calc(196px + env(safe-area-inset-bottom));z-index:65;
+  transform:translateX(-50%);
+  background:var(--accent);color:#fff;font-size:14px;font-weight:600;
+  padding:12px 20px;border-radius:14px;box-shadow:0 10px 24px rgba(0,0,0,.3);
+  display:none;
+}
+.gate.on{display:block}
+.foot-note{font-size:11.5px;color:var(--ink3);padding:12px 6px 0;line-height:1.6}
+.desk-hint{display:none}
+
+/* ============ desktop preview frame ============ */
+@media (min-width:780px){
+  body{display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 0%,#EDE7DB 0%,var(--desk) 60%);}
+  @media (prefers-color-scheme:dark){body{background:radial-gradient(120% 80% at 50% 0%,#191817 0%,#080807 60%)}}
+  .app{
+    width:402px;height:min(874px,94vh);
+    border-radius:52px;overflow:hidden;
+    box-shadow:0 0 0 1px rgba(0,0,0,.22),0 0 0 11px #17161A,0 0 0 12px #3A3830,0 40px 90px rgba(0,0,0,.42);
+  }
+  .app::after{
+    content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:126px;height:30px;background:#0B0B0C;border-radius:0 0 18px 18px;z-index:80;pointer-events:none;
+  }
+  .navbar{padding-top:calc(env(safe-area-inset-top) + 30px)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.001ms !important;animation-duration:.001ms !important;animation-iteration-count:1 !important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ================= 课程 ================= -->
+  <section class="screen active" data-screen="lessons">
+    <header class="navbar">
+      <div class="nav-side"></div>
+      <div class="nav-title">课程</div>
+      <div class="nav-side end"></div>
+    </header>
+    <div class="scroll" data-scroll="lessons">
+      <div class="page">
+        <h1 class="large-title">课程</h1>
+        <p class="large-sub">みんなの日本語 初級Ⅱ · 第26–50課</p>
+        <div class="stats">
+          <div class="stat"><b id="sLessons">25</b><span>课</span></div>
+          <div class="stat"><b id="sWords">1141</b><span>单词</span></div>
+          <div class="stat"><b id="sAudio">956</b><span>真人发音</span></div>
+        </div>
+        <div class="section-head"><span>全部课程</span><span class="n">26 – 50</span></div>
+        <div class="list" id="lessonList"></div>
+        <p class="foot-note">音调标记采用日语词典通行写法：⓪平板型、①头高型、②③…中高／尾高型。点击单词朗读，向下滑动列表继续浏览。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 单词 ================= -->
+  <section class="screen" data-screen="words">
+    <header class="navbar">
+      <div class="nav-side">
+        <button class="nav-back" onclick="popScreen()" aria-label="返回课程">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          <span>课程</span>
+        </button>
+      </div>
+      <div class="nav-title" id="wordsNavTitle">第26課</div>
+      <div class="nav-side end">
+        <button class="nav-icon" onclick="openSetup()" aria-label="听写设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12.2 2.4h-.4a1.9 1.9 0 0 0-1.9 1.9v.2a1.9 1.9 0 0 1-1 1.6l-.4.2a1.9 1.9 0 0 1-1.9 0l-.1-.1a1.9 1.9 0 0 0-2.6.7l-.2.4a1.9 1.9 0 0 0 .7 2.6l.1.1a1.9 1.9 0 0 1 1 1.6v.5a1.9 1.9 0 0 1-1 1.6l-.1.1a1.9 1.9 0 0 0-.7 2.6l.2.4a1.9 1.9 0 0 0 2.6.7l.1-.1a1.9 1.9 0 0 1 1.9 0l.4.2a1.9 1.9 0 0 1 1 1.6v.2a1.9 1.9 0 0 0 1.9 1.9h.4a1.9 1.9 0 0 0 1.9-1.9v-.2a1.9 1.9 0 0 1 1-1.6l.4-.2a1.9 1.9 0 0 1 1.9 0l.1.1a1.9 1.9 0 0 0 2.6-.7l.2-.4a1.9 1.9 0 0 0-.7-2.6l-.1-.1a1.9 1.9 0 0 1-1-1.6v-.5a1.9 1.9 0 0 0 1-1.6l.1-.1a1.9 1.9 0 0 0 .7-2.6l-.2-.4a1.9 1.9 0 0 0-2.6-.7l-.1.1a1.9 1.9 0 0 1-1.9 0l-.4-.2a1.9 1.9 0 0 1-1-1.6v-.2a1.9 1.9 0 0 0-1.9-1.9z"/><circle cx="12" cy="12" r="3.1"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="scroll has-bar" data-scroll="words">
+      <div class="page">
+        <h1 class="large-title" id="wordsTitle">第26課</h1>
+        <p class="large-sub" id="wordsSub">44 个单词</p>
+
+        <div class="searchbar" id="searchWrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <input id="searchInput" type="search" inputmode="search" placeholder="搜索词形、假名或释义" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="搜索单词">
+          <button class="clear" id="searchClear" aria-label="清除搜索" onclick="clearSearch()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="pills" id="posFilter" role="group" aria-label="词性筛选">
+          <button class="pill on" data-pos="all">全部<i id="cAll"></i></button>
+          <button class="pill" data-pos="名">名词<i id="cNoun"></i></button>
+          <button class="pill" data-pos="动">动词<i id="cVerb"></i></button>
+          <button class="pill" data-pos="其他">其他<i id="cOther"></i></button>
+          <button class="pill" data-pos="重点">重点<i id="cKey"></i></button>
+        </div>
+
+        <div class="list" id="wordList"></div>
+        <p class="foot-note" id="listFoot"></p>
+      </div>
+    </div>
+    <div class="bottombar">
+      <button class="btn-primary" onclick="openSetup()">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.4v13.2a.6.6 0 0 0 .92.5l10-6.6a.6.6 0 0 0 0-1L8.92 4.9a.6.6 0 0 0-.92.5z"/></svg>
+        开始听写
+        <span class="badge" id="barCount">44</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= 设置 ================= -->
+  <section class="screen" data-screen="settings">
+    <header class="navbar">
+      <div class="nav-side"></div>
+      <div class="nav-title">设置</div>
+      <div class="nav-side end"></div>
+    </header>
+    <div class="scroll" data-scroll="settings">
+      <div class="page">
+        <h1 class="large-title">设置</h1>
+        <p class="large-sub">语音、朗读与听写偏好</p>
+
+        <div class="glabel">语音</div>
+        <div class="group">
+          <button class="row" onclick="openVoiceSheet()">
+            <div class="row-main">
+              <div class="row-t">朗读语音</div>
+              <div class="row-s" id="voiceName">正在检测…</div>
+            </div>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <div class="field">
+            <div class="field-label">朗读速度</div>
+            <div class="seg" id="rateSeg">
+              <button data-v="0.7">0.7×</button>
+              <button data-v="0.9" class="on">0.9×</button>
+              <button data-v="1">1.0×</button>
+              <button data-v="1.2">1.2×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glabel">听写默认值</div>
+        <div class="group">
+          <div class="field">
+            <div class="field-label">每词重复次数</div>
+            <div class="seg" id="repSeg">
+              <button data-v="1">1 遍</button>
+              <button data-v="2">2 遍</button>
+              <button data-v="3" class="on">3 遍</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-t" style="font-size:15px">只练重点单词</div>
+              <div class="row-s">全书共 <b id="keyTotal">298</b> 个重点词</div>
+            </div>
+            <button class="sw" id="keySw" role="switch" aria-checked="false" aria-label="只练重点单词" onclick="toggleSw(this,'keyOnly')"></button>
+          </div>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-t" style="font-size:15px">开始前提示音</div>
+              <div class="row-s">每个词播放前轻响一声</div>
+            </div>
+            <button class="sw on" id="beepSw" role="switch" aria-checked="true" aria-label="开始前提示音" onclick="toggleSw(this,'beep')"></button>
+          </div>
+        </div>
+
+        <div class="glabel">关于</div>
+        <div class="group">
+          <div class="row"><div class="row-main">
+            <div class="row-t" style="font-size:15px">词表</div>
+            <div class="row-s">MinnaNoDS（第二版全量词条）+ cher112 中文释义</div>
+          </div></div>
+          <div class="row"><div class="row-main">
+            <div class="row-t" style="font-size:15px">发音</div>
+            <div class="row-s">k1ng440 逐词真人音频 · 956 / 1141 条</div>
+          </div></div>
+          <div class="row"><div class="row-main">
+            <div class="row-t" style="font-size:15px">音调</div>
+            <div class="row-s">Kanjium 辞书音调 · 909 / 1141 条，缺项显示 —</div>
+          </div></div>
+          <div class="row"><div class="row-main">
+            <div class="row-t" style="font-size:15px">重点标记</div>
+            <div class="row-s">按 cher112 精简词表收录，非官方标注</div>
+          </div></div>
+        </div>
+        <p class="foot-note">本页为移动端优化版本，桌面版保留在 index.html。深色模式跟随系统设置。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 听写 ================= -->
+  <section class="screen cover" data-screen="dictation">
+    <header class="navbar" style="background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom-color:transparent">
+      <div class="nav-side">
+        <button class="nav-icon" onclick="quitDictation()" aria-label="退出听写" style="color:var(--ink2)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="nav-title" id="dtTitle" style="opacity:1">第26課</div>
+      <div class="nav-side end">
+        <button class="nav-icon" onclick="openSetup()" aria-label="听写设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12.2 2.4h-.4a1.9 1.9 0 0 0-1.9 1.9v.2a1.9 1.9 0 0 1-1 1.6l-.4.2a1.9 1.9 0 0 1-1.9 0l-.1-.1a1.9 1.9 0 0 0-2.6.7l-.2.4a1.9 1.9 0 0 0 .7 2.6l.1.1a1.9 1.9 0 0 1 1 1.6v.5a1.9 1.9 0 0 1-1 1.6l-.1.1a1.9 1.9 0 0 0-.7 2.6l.2.4a1.9 1.9 0 0 0 2.6.7l.1-.1a1.9 1.9 0 0 1 1.9 0l.4.2a1.9 1.9 0 0 1 1 1.6v.2a1.9 1.9 0 0 0 1.9 1.9h.4a1.9 1.9 0 0 0 1.9-1.9v-.2a1.9 1.9 0 0 1 1-1.6l.4-.2a1.9 1.9 0 0 1 1.9 0l.1.1a1.9 1.9 0 0 0 2.6-.7l.2-.4a1.9 1.9 0 0 0-.7-2.6l-.1-.1a1.9 1.9 0 0 1-1-1.6v-.5a1.9 1.9 0 0 0 1-1.6l.1-.1a1.9 1.9 0 0 0 .7-2.6l-.2-.4a1.9 1.9 0 0 0-2.6-.7l-.1.1a1.9 1.9 0 0 1-1.9 0l-.4-.2a1.9 1.9 0 0 1-1-1.6v-.2a1.9 1.9 0 0 0-1.9-1.9z"/><circle cx="12" cy="12" r="3.1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="dt-wrap">
+      <div class="dt-meta">
+        <span><b id="dtIdx" style="color:var(--ink);font-weight:600">1</b> / <span id="dtTotal">44</span></span>
+        <span class="right"><span id="dtOrder">按顺序</span><span class="sep">·</span><span id="dtRepText">第 1 / 3 遍</span></span>
+      </div>
+      <div class="dt-bars" id="dtBars"></div>
+
+      <div class="dt-stage">
+        <div class="dt-stage-inner">
+          <div class="ans" id="dtAns" role="status" aria-live="polite">
+            <div class="ans-k" id="ansK">—</div>
+            <div class="ans-r" id="ansR"></div>
+            <div class="ans-m" id="ansM"></div>
+          </div>
+          <div class="pulse" id="dtPulse" onclick="togglePause()" role="button" tabindex="0" aria-label="暂停或继续播放">
+            <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+            <span class="core">
+              <svg class="waveg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4.5v15M16 7v10M20 10v4"/></svg>
+              <svg class="pauseg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+            </span>
+          </div>
+          <div class="dt-hint" id="dtHint">准备中</div>
+          
+        </div>
+      </div>
+
+      <div class="dt-controls">
+        <button class="dt-btn" onclick="jump(-1)" aria-label="上一个">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5.4v13.2L7.4 12z"/><rect x="4" y="5" width="2" height="14" rx="1"/></svg>
+        </button>
+        <button class="dt-play" id="dtPlay" onclick="togglePause()" aria-label="暂停或继续">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+        </button>
+        <button class="dt-btn" onclick="jump(1)" aria-label="下一个">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.4v13.2L16.6 12z"/><rect x="18" y="5" width="2" height="14" rx="1"/></svg>
+        </button>
+      </div>
+
+      <div class="dt-foot">
+        <button class="exit" onclick="replay()">重播本词</button>
+        <button id="peekBtn" onclick="togglePeek()">看一眼答案</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 结果 ================= -->
+  <section class="screen cover" data-screen="result">
+    <header class="navbar">
+      <div class="nav-side"></div>
+      <div class="nav-title" style="opacity:1">完成</div>
+      <div class="nav-side end"></div>
+    </header>
+    <div class="scroll">
+      <div class="page">
+        <div class="res-hero">
+          <div class="res-ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.8"/></svg>
+          </div>
+          <h2>听写完成</h2>
+          <p id="resultSub">第 26 課 · 44 个单词</p>
+        </div>
+        <div class="res-stats">
+          <div><b id="statWords">44</b><span>单词</span></div>
+          <div><b id="statRep">3</b><span>每词遍数</span></div>
+          <div><b id="statTime">0:00</b><span>用时</span></div>
+        </div>
+        <div class="list" id="resultList"></div>
+      </div>
+    </div>
+    <div class="bottombar">
+      <div style="display:flex;gap:10px">
+        <button class="btn-primary" style="flex:1 1 0" onclick="startDictation()">再练一次</button>
+        <button class="btn-primary" style="flex:0 0 96px;background:var(--fill);color:var(--ink);box-shadow:none" onclick="quitDictation()">返回</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- tabbar -->
+  <nav class="tabbar" id="tabbar">
+    <button class="tab on" data-tab="lessons" onclick="setTab('lessons')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5v12.4"/><path d="M3.4 17.4a1 1 0 0 1-1-1V4.4a1 1 0 0 1 1-1H8a4 4 0 0 1 4 4 4 4 0 0 1 4-4h4.6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H15a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+      <span>课程</span>
+    </button>
+    <button class="tab" data-tab="settings" onclick="setTab('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12.2 2.4h-.4a1.9 1.9 0 0 0-1.9 1.9v.2a1.9 1.9 0 0 1-1 1.6l-.4.2a1.9 1.9 0 0 1-1.9 0l-.1-.1a1.9 1.9 0 0 0-2.6.7l-.2.4a1.9 1.9 0 0 0 .7 2.6l.1.1a1.9 1.9 0 0 1 1 1.6v.5a1.9 1.9 0 0 1-1 1.6l-.1.1a1.9 1.9 0 0 0-.7 2.6l.2.4a1.9 1.9 0 0 0 2.6.7l.1-.1a1.9 1.9 0 0 1 1.9 0l.4.2a1.9 1.9 0 0 1 1 1.6v.2a1.9 1.9 0 0 0 1.9 1.9h.4a1.9 1.9 0 0 0 1.9-1.9v-.2a1.9 1.9 0 0 1 1-1.6l.4-.2a1.9 1.9 0 0 1 1.9 0l.1.1a1.9 1.9 0 0 0 2.6-.7l.2-.4a1.9 1.9 0 0 0-.7-2.6l-.1-.1a1.9 1.9 0 0 1-1-1.6v-.5a1.9 1.9 0 0 0 1-1.6l.1-.1a1.9 1.9 0 0 0 .7-2.6l-.2-.4a1.9 1.9 0 0 0-2.6-.7l-.1.1a1.9 1.9 0 0 1-1.9 0l-.4-.2a1.9 1.9 0 0 1-1-1.6v-.2a1.9 1.9 0 0 0-1.9-1.9z"/><circle cx="12" cy="12" r="3.1"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  <!-- 遮罩 -->
+  <div class="backdrop" id="backdrop" onclick="closeAllSheets()"></div>
+
+<!-- 听写设置 -->
+<div class="sheet" id="setupSheet" role="dialog" aria-modal="true" aria-label="听写设置">
+  <div class="sheet-handle" id="setupHandle"><i></i></div>
+  <div class="sheet-head">
+    <div>
+      <h2>听写设置</h2>
+      <div class="sub" id="setupSub">第 26 課</div>
+    </div>
+    <button class="sheet-x" onclick="closeSetup()" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <div class="group">
+      <div class="input-group">
+        <div class="top">
+          <span class="lab">单词数量</span>
+          <span class="val"><b id="countVal" style="font-size:16px;color:var(--ink)">44</b> / <span id="countMax">44</span></span>
+        </div>
+        <div class="num-step" style="width:100%;margin-top:4px">
+          <button class="stepbtn" onclick="stepCount(-1)" aria-label="减少">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <input class="range" id="countRange" type="range" min="1" max="44" value="44">
+          <button class="stepbtn" onclick="stepCount(1)" aria-label="增加">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">顺序</div>
+        <div class="seg" id="orderSeg">
+          <button data-v="seq" class="on">按顺序</button>
+          <button data-v="rand">随机</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">每词重复</div>
+        <div class="seg" id="repeatSeg">
+          <button data-v="1">1 遍</button>
+          <button data-v="2">2 遍</button>
+          <button data-v="3" class="on">3 遍</button>
+          <button data-v="4">4 遍</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-main">
+          <div class="row-t" style="font-size:15px">只练重点</div>
+          <div class="row-s" id="keyOnlySub">本课重点 8 个</div>
+        </div>
+        <button class="sw" id="keyOnlySw" role="switch" aria-checked="false" aria-label="只练重点" onclick="toggleSw(this,'keyOnly')"></button>
+      </div>
+    </div>
+
+    <div class="glabel">节奏</div>
+    <div class="group">
+      <div class="input-group">
+        <div class="top"><span class="lab">重复间隔</span><span class="val" id="gapVal">2.0 秒</span></div>
+        <input class="range" id="gapRange" type="range" min="0.5" max="5" step="0.1" value="2">
+      </div>
+      <div class="input-group">
+        <div class="top"><span class="lab">词间停顿</span><span class="val" id="wordGapVal">4.0 秒</span></div>
+        <input class="range" id="wordGapRange" type="range" min="1" max="10" step="0.5" value="4">
+      </div>
+    </div>
+
+    <p class="foot-note" id="setupSummary">第 26 課 · 44 个单词 · 按顺序</p>
+  </div>
+  <div class="sheet-foot">
+    <button class="btn-primary" onclick="closeSetup();startDictation()">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.4v13.2a.6.6 0 0 0 .92.5l10-6.6a.6.6 0 0 0 0-1L8.92 4.9a.6.6 0 0 0-.92.5z"/></svg>
+      开始听写
+    </button>
+  </div>
+</div>
+
+<!-- 语音选择 -->
+<div class="sheet" id="voiceSheet" role="dialog" aria-modal="true" aria-label="选择朗读语音">
+  <div class="sheet-handle" id="voiceHandle"><i></i></div>
+  <div class="sheet-head">
+    <div><h2>朗读语音</h2><div class="sub">系统提供的日语语音</div></div>
+    <button class="sheet-x" onclick="closeVoiceSheet()" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body"><div id="voiceList"></div></div>
+  <div class="sheet-foot">
+    <button class="btn-primary" style="background:var(--fill);color:var(--ink);box-shadow:none" onclick="previewSample()">试听当前语音</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<button class="gate" id="gate" onclick="resumePlayback()">轻触继续播放</button>
+</div>
+
+<script src="vocab.js"></script>
+<script>
+/* ============================================================
+   状态
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+const LS_KEY = 'tango.mobile.v1';
+const VOICE_KEY = 'tango.jaVoiceURI';
+
+const state = {
+  tab: 'lessons',
+  stack: [],
+  lesson: 26,
+  words: [],
+  filter: 'all',
+  q: '',
+  queue: [], idx: 0, rep: 0,
+  paused: false, peeking: false, playing: false,
+  startedAt: 0,
+  settings: { count: 44, order: 'seq', repeat: 3, repeatGap: 2, wordGap: 4, rate: 0.9, beep: true, keyOnly: false }
+};
+let runToken = 0;
+let currentResolve = null;
+
+/* 音调 */
+const AC_CIRCLED = ['⓪','①','②','③','④','⑤','⑥','⑦','⑧','⑨'];
+function acType(n){ return n === 0 ? '平板型' : (n === 1 ? '头高型' : '中高／尾高型'); }
+function acBadge(w){
+  if(w.ac === undefined || w.ac === null)
+    return '<span class="w-ac none" title="音调资料未收录" aria-label="音调未知">—</span>';
+  const label = w.ac < 10 ? AC_CIRCLED[w.ac] : '[' + w.ac + ']';
+  return `<span class="w-ac" title="音调 ${w.ac} · ${acType(w.ac)}" aria-label="音调 ${w.ac}，${acType(w.ac)}">${label}</span>`;
+}
+function cleanText(t){ return (t||'').replace(/[～~]/g,'').replace(/［.*?］/g,'').trim(); }
+
+/* ============================================================
+   语音合成
+   ============================================================ */
+const synth = window.speechSynthesis;
+let jaVoice = null;
+
+function allJaVoices(){ return (synth ? synth.getVoices() : []).filter(v => /^ja/i.test(v.lang || '')); }
+function shortName(v){
+  return (v.name || '').replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+/g,' ').trim();
+}
+function voiceRank(v){
+  const n = (v.name||'').toLowerCase();
+  if(/google/.test(n) && /日本語|japanese/.test(n)) return 0;
+  if(/nanami|otoya|ayumi|haruka|mika|美佳/.test(n)) return 1;
+  if(/kyoko|きょうこ/.test(n)) return 2;
+  return 5;
+}
+function voiceQuality(v){
+  const n = (v.name||'').toLowerCase();
+  if(/google/.test(n) && /日本語|japanese/.test(n)) return '优秀';
+  if(/nanami|otoya|ayumi|haruka|mika|美佳/.test(n)) return '优秀';
+  if(/kyoko|きょうこ/.test(n)) return '基础';
+  return '系统';
+}
+function savedVoiceURI(){ try{ return localStorage.getItem(VOICE_KEY); }catch(e){ return null; } }
+function pickVoice(){
+  const list = allJaVoices();
+  const saved = savedVoiceURI();
+  jaVoice = list.find(v => v.voiceURI === saved)
+    || list.slice().sort((a,b) => voiceRank(a) - voiceRank(b))[0]
+    || null;
+  const el = $('#voiceName');
+  if(el){
+    el.textContent = jaVoice
+      ? shortName(jaVoice) + ' · ' + voiceQuality(jaVoice)
+      : (synth ? '系统未安装日语语音' : '浏览器不支持语音合成');
+  }
+}
+if(synth){ pickVoice(); synth.onvoiceschanged = pickVoice; }
+setTimeout(pickVoice, 500);
+setTimeout(pickVoice, 1600);
+
+/* ============================================================
+   音频播放（单元素复用 + iOS 解锁）
+   ============================================================ */
+const audioEl = new Audio();
+audioEl.preload = 'auto';
+const SILENT = 'data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=';
+let unlocked = false;
+function unlockAudio(){
+  if(unlocked) return;
+  unlocked = true;
+  try{
+    const a = new Audio(SILENT);
+    a.volume = 0.01;
+    a.play().then(()=>{ a.pause(); }).catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener('touchstart', unlockAudio, { once:true, passive:true });
+document.addEventListener('mousedown', unlockAudio, { once:true });
+
+let currentAudio = null;
+function stopAudio(){
+  if(currentAudio){
+    try{ currentAudio.pause(); }catch(e){}
+    currentAudio = null;
+  }
+  try{ audioEl.pause(); }catch(e){}
+}
+
+function speakWord(w, token){
+  if(w && w.a){
+    return new Promise(resolve => {
+      try{ audioEl.pause(); }catch(e){}
+      audioEl.src = w.a;
+      audioEl.playbackRate = state.settings.rate || 1;
+      currentAudio = audioEl;
+      let done = false;
+      const finish = () => { if(done) return; done = true; if(currentAudio === audioEl) currentAudio = null; resolve(); };
+      const fallback = (err) => {
+        if(done) return;
+        done = true;
+        if(err && /NotAllowed/i.test(String(err.name || err))) showGate();
+        speak(cleanText(w.r || w.k), token).then(resolve);
+      };
+      audioEl.onended = finish;
+      audioEl.onerror = () => fallback('media');
+      try{ audioEl.play().catch(fallback); }catch(e){ fallback(e); }
+    });
+  }
+  return speak(cleanText((w && (w.r || w.k)) || ''), token);
+}
+
+function speak(text, token){
+  return new Promise(resolve => {
+    if(!synth || !text){ resolve(); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP';
+    if(jaVoice) u.voice = jaVoice;
+    u.rate = state.settings.rate || 1;
+    u.pitch = 1; u.volume = 1;
+    let done = false;
+    const finish = () => { if(done) return; done = true; if(currentResolve === finish) currentResolve = null; resolve(); };
+    currentResolve = finish;
+    u.onend = finish;
+    u.onerror = finish;
+    const launch = () => { try{ synth.speak(u); }catch(e){ finish(); } };
+    if(synth.speaking || synth.pending){ synth.cancel(); setTimeout(launch, 60); }
+    else launch();
+  });
+}
+function stopSpeech(){
+  stopAudio();
+  if(currentResolve){ const f = currentResolve; currentResolve = null; f(); }
+  if(synth) synth.cancel();
+}
+
+/* iOS 播放被拦截时的提示 */
+let gateWanted = false;
+function showGate(){ gateWanted = true; $('#gate').classList.add('on'); }
+function resumePlayback(){
+  $('#gate').classList.remove('on');
+  gateWanted = false;
+  if(state.stack.includes('dictation')) runFrom(state.idx, state.rep);
+  else if(state.words.length) speakWord(state.words[0]);
+}
+
+/* 提示音 */
+let actx = null;
+function beep(){
+  if(!state.settings.beep) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = 1046;
+    g.gain.setValueAtTime(0.0001, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.05, actx.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.12);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.14);
+  }catch(e){}
+}
+
+/* ============================================================
+   导航
+   ============================================================ */
+const screenEl = n => document.querySelector(`.screen[data-screen="${n}"]`);
+
+function syncTabbar(){
+  const tb = $('#tabbar');
+  tb.classList.toggle('hide', state.stack.length > 0);
+}
+function setTab(name){
+  state.tab = name;
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  screenEl('lessons').classList.toggle('active', name === 'lessons');
+  screenEl('settings').classList.toggle('active', name === 'settings');
+}
+function push(name){
+  if(state.stack.includes(name)) return;
+  state.stack.push(name);
+  const el = screenEl(name);
+  el.classList.add('active');
+  syncTabbar();
+}
+function popScreen(){
+  const name = state.stack.pop();
+  if(name) screenEl(name).classList.remove('active');
+  syncTabbar();
+}
+function popAll(){
+  while(state.stack.length) popScreen();
+}
+/* 滚动时显示小标题 */
+$$('.scroll').forEach(sc => {
+  const nav = sc.parentElement.querySelector('.navbar');
+  if(!nav) return;
+  sc.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', sc.scrollTop > 28);
+  }, { passive:true });
+});
+
+/* ============================================================
+   课程列表
+   ============================================================ */
+function num(n){ return String(n); }
+
+function renderLessons(){
+  const g = $('#lessonList');
+  let words = 0, audio = 0;
+  LESSONS.forEach(l => { words += l.words.length; audio += l.words.filter(w => w.a).length; });
+  $('#sLessons').textContent = LESSONS.length;
+  $('#sWords').textContent = words;
+  $('#sAudio').textContent = audio;
+
+  g.innerHTML = LESSONS.map(l => {
+    if(!l.words.length){
+      return `<div class="row"><span class="no-badge" style="background:var(--fill);color:var(--ink3)">${l.no}</span>
+        <div class="row-main"><div class="row-t">第 ${l.no} 課</div><div class="row-s">待收录</div></div></div>`;
+    }
+    const keyN = l.words.filter(w => w.key).length;
+    const audN = l.words.filter(w => w.a).length;
+    const pct = Math.round(audN / l.words.length * 100);
+    return `<button class="row" onclick="openLesson(${l.no})">
+      <span class="no-badge">${l.no}</span>
+      <div class="row-main">
+        <div class="row-t">第 ${l.no} 課</div>
+        <div class="row-s"><span>${l.words.length} 词</span><span class="dot">·</span><span>重点 ${keyN}</span><span class="dot">·</span><span>真人 ${pct}%</span></div>
+      </div>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>`;
+  }).join('');
+}
+
+function openLesson(no){
+  const lesson = LESSONS.find(l => l.no === no);
+  if(!lesson || !lesson.words.length) return;
+  state.lesson = no;
+  state.words = lesson.words;
+  state.filter = 'all';
+  state.q = '';
+  $('#searchInput').value = '';
+  $('#searchWrap').classList.remove('filled');
+  $('#wordsTitle').textContent = '第 ' + no + ' 課';
+  $('#wordsNavTitle').textContent = '第 ' + no + ' 課';
+  const keyN = lesson.words.filter(w => w.key).length;
+  const audN = lesson.words.filter(w => w.a).length;
+  $('#wordsSub').textContent = `${lesson.words.length} 个单词 · 重点 ${keyN} · 真人 ${audN}`;
+  $('#barCount').textContent = lesson.words.length;
+  $$('#posFilter .pill').forEach(p => p.classList.toggle('on', p.dataset.pos === 'all'));
+  renderWords();
+  updatePillCounts();
+  resetSettings();
+  savePrefs();
+  const sc = $('.scroll[data-scroll="words"]');
+  sc.scrollTop = 0;
+  sc.parentElement.querySelector('.navbar').classList.remove('scrolled');
+  push('words');
+}
+
+/* ============================================================
+   单词列表
+   ============================================================ */
+function norm(s){
+  return String(s || '').normalize('NFKC').toLowerCase()
+    .replace(/[～~〜]/g,'').replace(/[…]|\.\.\./g,'')
+    .replace(/[［］\[\]（）()「」・ー－\-\s、,，。.]/g,'');
+}
+
+function visibleWords(){
+  const q = norm(state.q);
+  return state.words.map((w, i) => ({ w, i })).filter(({ w }) => {
+    const posOK = state.filter === 'all'
+      || (state.filter === '重点' ? !!w.key
+      : state.filter === '其他' ? !['名','动'].includes(w.p)
+      : w.p === state.filter);
+    if(!posOK) return false;
+    if(!q) return true;
+    return norm(w.k).includes(q) || norm(w.r).includes(q) || norm(w.m).includes(q);
+  });
+}
+
+function renderWords(){
+  const list = $('#wordList');
+  const items = visibleWords();
+  if(!items.length){
+    list.innerHTML = `<div class="empty">没有匹配的单词</div>`;
+    $('#listFoot').textContent = '';
+    return;
+  }
+  list.innerHTML = items.map(({ w, i }) => {
+    const kana = w.k !== w.r ? `<span class="w-r">${w.r}</span><span class="dot">·</span>` : '';
+    return `<button class="row word" data-i="${i}" data-key="${w.key ? 1 : 0}" aria-label="${w.k} ${w.r} ${w.m}，点击朗读">
+      <div class="row-main">
+        <div class="w-line1">
+          <span class="w-k">${w.k}</span>
+          ${acBadge(w)}
+          ${w.key ? `<span class="w-key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.2 6.8 19l1-5.8L3.5 9.1l5.9-.8z"/></svg>重点</span>` : ''}
+          <span class="w-pos">${w.p}</span>
+        </div>
+        <div class="w-line2">${kana}<span class="w-m">${w.m}</span></div>
+      </div>
+      <span class="w-play">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+      </span>
+    </button>`;
+  }).join('');
+
+  $('#listFoot').textContent = `显示 ${items.length} / ${state.words.length} 个单词。音调缺失的词条显示 —。`;
+
+  list.querySelectorAll('.word').forEach(row => {
+    row.addEventListener('click', () => playOne(+row.dataset.i, row));
+  });
+}
+
+function playOne(i, row){
+  const w = state.words[i];
+  if(!w) return;
+  stopSpeech();
+  if(!state.paused) runToken++;
+  $$('.word.playing').forEach(r => r.classList.remove('playing'));
+  if(row) row.classList.add('playing');
+  const clear = () => { if(row) row.classList.remove('playing'); };
+  speakWord(w).then(clear, clear);
+}
+
+function updatePillCounts(){
+  const s = state.words;
+  const all = s.length;
+  const noun = s.filter(w => w.p === '名').length;
+  const verb = s.filter(w => w.p === '动').length;
+  const key = s.filter(w => w.key).length;
+  $('#cAll').textContent = all;
+  $('#cNoun').textContent = noun;
+  $('#cVerb').textContent = verb;
+  $('#cOther').textContent = all - noun - verb;
+  $('#cKey').textContent = key;
+  const kn = s.filter(w => w.key).length;
+  $('#keyOnlySub').textContent = `本课重点 ${kn} 个`;
+}
+
+/* 筛选与搜索 */
+$('#posFilter').addEventListener('click', e => {
+  const b = e.target.closest('.pill');
+  if(!b) return;
+  state.filter = b.dataset.pos;
+  $$('#posFilter .pill').forEach(p => p.classList.toggle('on', p === b));
+  renderWords();
+});
+$('#searchInput').addEventListener('input', e => {
+  state.q = e.target.value;
+  $('#searchWrap').classList.toggle('filled', !!state.q);
+  renderWords();
+});
+function clearSearch(){
+  state.q = '';
+  $('#searchInput').value = '';
+  $('#searchWrap').classList.remove('filled');
+  renderWords();
+}
+
+/* ============================================================
+   边缘滑动返回（iOS 手势）
+   ============================================================ */
+(function edgeSwipe(){
+  const el = screenEl('words');
+  let dragging = false, x0 = 0, y0 = 0, dx = 0, t0 = 0;
+  el.addEventListener('touchstart', e => {
+    if(!el.classList.contains('active') || state.stack[state.stack.length-1] !== 'words') return;
+    if(state.stack.length > 1) return;
+    const t = e.touches[0];
+    if(t.clientX > 22) return;
+    dragging = true; x0 = t.clientX; y0 = t.clientY; dx = 0; t0 = Date.now();
+    el.style.transition = 'none';
+  }, { passive:true });
+  el.addEventListener('touchmove', e => {
+    if(!dragging) return;
+    const t = e.touches[0];
+    dx = Math.max(0, t.clientX - x0);
+    if(Math.abs(t.clientY - y0) > Math.abs(dx) && dx < 8) return;
+    el.style.transform = `translateX(${dx}px)`;
+  }, { passive:true });
+  el.addEventListener('touchend', () => {
+    if(!dragging) return;
+    dragging = false;
+    el.style.transition = '';
+    el.style.transform = '';
+    const v = dx / Math.max(1, Date.now() - t0);
+    if(dx > 84 || (dx > 40 && v > 0.55)) popScreen();
+  });
+})();
+
+/* ============================================================
+   听写设置
+   ============================================================ */
+function availableWords(){
+  return state.settings.keyOnly ? state.words.filter(w => w.key) : state.words;
+}
+function paintRange(el){
+  const min = +el.min, max = +el.max, v = +el.value;
+  const p = max === min ? 0 : (v - min) / (max - min) * 100;
+  el.style.setProperty('--p', p.toFixed(2) + '%');
+}
+function syncCountRange(){
+  const av = availableWords().length;
+  const r = $('#countRange');
+  r.max = Math.max(1, av);
+  if(state.settings.count > av) state.settings.count = av;
+  if(state.settings.count < 1) state.settings.count = 1;
+  r.value = state.settings.count;
+  $('#countMax').textContent = av;
+}
+function stepCount(d){
+  const r = $('#countRange');
+  const max = +r.max;
+  state.settings.count = Math.max(1, Math.min(max, state.settings.count + d));
+  r.value = state.settings.count;
+  updateSetupUI();
+}
+function updateSetupUI(){
+  const s = state.settings;
+  const r = $('#countRange');
+  if(s.count > +r.max) s.count = +r.max;
+  if(s.count < 1) s.count = 1;
+  r.value = s.count;
+  $('#countVal').textContent = s.count;
+  $('#gapVal').textContent = Number(s.repeatGap).toFixed(1) + ' 秒';
+  $('#wordGapVal').textContent = Number(s.wordGap).toFixed(1) + ' 秒';
+  $('#gapRange').value = s.repeatGap;
+  $('#wordGapRange').value = s.wordGap;
+  paintRange(r); paintRange($('#gapRange')); paintRange($('#wordGapRange'));
+  $('#setupSummary').textContent = `第 ${state.lesson} 課 · ${s.count} 个单词 · ${s.order === 'seq' ? '按顺序' : '随机'}${s.keyOnly ? ' · 只练重点' : ''}`;
+  $('#barCount').textContent = s.count;
+  buildQueue(true);
+}
+function toggleSw(el, key){
+  const on = !el.classList.contains('on');
+  el.classList.toggle('on', on);
+  el.setAttribute('aria-checked', String(on));
+  state.settings[key] = on;
+  if(key === 'keyOnly'){ state.settings.count = availableWords().length; syncCountRange(); }
+  updateSetupUI();
+  savePrefs();
+}
+function resetSettings(){
+  state.settings.count = state.words.length;
+  syncCountRange();
+  updateSetupUI();
+}
+function buildQueue(){
+  const s = state.settings;
+  let pool = availableWords().slice();
+  if(s.order === 'rand'){
+    for(let i = pool.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  }
+  state.queue = pool.slice(0, Math.min(s.count, pool.length));
+  $('#dtTotal').textContent = state.queue.length;
+  $('#dtOrder').textContent = s.order === 'seq' ? '按顺序' : '随机';
+  return state.queue;
+}
+
+$('#countRange').addEventListener('input', e => { state.settings.count = +e.target.value; updateSetupUI(); });
+$('#gapRange').addEventListener('input', e => { state.settings.repeatGap = +e.target.value; updateSetupUI(); });
+$('#wordGapRange').addEventListener('input', e => { state.settings.wordGap = +e.target.value; updateSetupUI(); });
+$('#orderSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  state.settings.order = b.dataset.v;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+  updateSetupUI();
+});
+$('#repeatSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  state.settings.repeat = +b.dataset.v;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+});
+$('#rateSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  state.settings.rate = +b.dataset.v;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+  savePrefs();
+  speakWord(state.words[0]);
+});
+
+/* sheet 开关 */
+function openSheet(id){
+  closeAllSheets(true);
+  $('#backdrop').classList.add('on');
+  $(id).classList.add('on');
+}
+function closeSheet(id){
+  $(id).classList.remove('on');
+  if(!$$('.sheet.on').length) $('#backdrop').classList.remove('on');
+}
+function closeAllSheets(keepBackdrop){
+  $$('.sheet').forEach(s => { s.classList.remove('on'); s.style.transform = ''; });
+  if(!keepBackdrop) $('#backdrop').classList.remove('on');
+}
+function openSetup(){
+  if(!state.words.length){ toast('请先选择一课'); return; }
+  if(state.stack.includes('dictation') && !state.paused) togglePause();
+  $('#setupSub').textContent = '第 ' + state.lesson + ' 課';
+  syncCountRange();
+  updateSetupUI();
+  openSheet('#setupSheet');
+}
+function closeSetup(){ closeSheet('#setupSheet'); }
+
+/* 下滑关闭 sheet */
+(function dragSheets(){
+  [['#setupHandle','#setupSheet'], ['#voiceHandle','#voiceSheet']].forEach(([h, s]) => {
+    const handle = $(h), sheet = $(s);
+    let y0 = 0, dy = 0, on = false;
+    handle.addEventListener('touchstart', e => {
+      on = true; y0 = e.touches[0].clientY; dy = 0;
+      sheet.style.transition = 'none';
+    }, { passive:true });
+    handle.addEventListener('touchmove', e => {
+      if(!on) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      sheet.style.transform = `translateY(${dy}px)`;
+    }, { passive:true });
+    handle.addEventListener('touchend', () => {
+      if(!on) return;
+      on = false;
+      sheet.style.transition = '';
+      sheet.style.transform = '';
+      if(dy > 90) closeSheet(s);
+    });
+  });
+})();
+
+/* ============================================================
+   语音选择
+   ============================================================ */
+function renderVoiceList(){
+  const box = $('#voiceList');
+  const list = allJaVoices().slice().sort((a,b) => voiceRank(a) - voiceRank(b));
+  if(!list.length){
+    box.innerHTML = `<div class="empty" style="background:transparent">系统暂时没有检测到日语语音。<br>iOS 可在「设置 → 辅助功能 → 朗读内容 → 声音」中下载日语语音。</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="group">${list.map(v => {
+    const cur = jaVoice && v.voiceURI === jaVoice.voiceURI;
+    return `<div class="v-item">
+      ${cur ? '<span class="cur-dot"></span>' : ''}
+      <div class="row-main">
+        <div class="v-name">${shortName(v)}</div>
+        <div class="v-meta">${v.lang} · ${voiceQuality(v)}</div>
+      </div>
+      <div class="v-acts">
+        <button class="v-btn ${cur ? 'cur' : ''}" onclick="previewVoice('${encodeURIComponent(v.voiceURI)}')">试听</button>
+        ${cur ? '' : `<button class="v-btn use" onclick="useVoice('${encodeURIComponent(v.voiceURI)}')">使用</button>`}
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+function openVoiceSheet(){
+  renderVoiceList();
+  openSheet('#voiceSheet');
+}
+function closeVoiceSheet(){ closeSheet('#voiceSheet'); }
+function findVoice(encoded){
+  const uri = decodeURIComponent(encoded);
+  return allJaVoices().find(v => v.voiceURI === uri) || null;
+}
+function previewVoice(encoded){
+  const v = findVoice(encoded);
+  if(!v || !synth) return;
+  stopSpeech();
+  const u = new SpeechSynthesisUtterance('ごみは どこに 出したら いいですか');
+  u.lang = 'ja-JP'; u.voice = v; u.rate = 0.9; u.pitch = 1; u.volume = 1;
+  synth.speak(u);
+}
+function previewSample(){
+  if(jaVoice) previewVoice(encodeURIComponent(jaVoice.voiceURI));
+}
+function useVoice(encoded){
+  const v = findVoice(encoded);
+  if(!v) return;
+  try{ localStorage.setItem(VOICE_KEY, v.voiceURI); }catch(e){}
+  jaVoice = v;
+  pickVoice();
+  renderVoiceList();
+  toast('已切换语音');
+  previewVoice(encoded);
+}
+
+/* ============================================================
+   听写引擎
+   ============================================================ */
+function nap(ms, token){
+  return new Promise(res => {
+    let remain = ms;
+    const tick = () => {
+      if(token !== runToken) return res();
+      const step = Math.min(remain, 80);
+      remain -= step;
+      if(remain <= 0) return res();
+      setTimeout(tick, step);
+    };
+    tick();
+  });
+}
+
+async function runFrom(i0, r0){
+  const token = ++runToken;
+  const s = state.settings;
+  stopSpeech();
+  state.paused = false;
+  setPauseUI(false);
+
+  for(let i = i0; i < state.queue.length; i++){
+    if(token !== runToken) return;
+    state.idx = i;
+    renderDictation();
+
+    const startRep = (i === i0) ? (r0 || 0) : 0;
+
+    if(i === i0 && !r0){
+      await nap(i === 0 ? 900 : 600, token);
+      if(token !== runToken) return;
+      beep();
+      await nap(420, token);
+    } else if(!r0 && i > 0){
+      await nap(400, token);
+    }
+    if(token !== runToken) return;
+
+    for(let rep = startRep; rep < s.repeat; rep++){
+      if(token !== runToken) return;
+      state.rep = rep;
+      renderRep();
+      setPlaying(true);
+      await speakWord(state.queue[i], token);
+      setPlaying(false);
+      if(token !== runToken) return;
+      if(rep < s.repeat - 1){
+        await nap(s.repeatGap * 1000, token);
+        if(token !== runToken) return;
+      }
+    }
+    if(token !== runToken) return;
+    if(i < state.queue.length - 1){
+      await nap(s.wordGap * 1000, token);
+    }
+  }
+  if(token !== runToken) return;
+  finishDictation();
+}
+
+function startDictation(){
+  if(!state.words.length){ toast('请先选择一课'); return; }
+  if(!state.queue.length) buildQueue();
+  if(!state.queue.length){ toast('没有可练习的单词'); return; }
+  state.startedAt = Date.now();
+  state.paused = false;
+  state.peeking = false;
+  $('#dtAns').classList.remove('show');
+  $('#peekBtn').textContent = '看一眼答案';
+  $('#dtTotal').textContent = state.queue.length;
+  $('#dtTitle').textContent = '第 ' + state.lesson + ' 課';
+  renderBars();
+  push('dictation');
+  setTimeout(() => runFrom(0, 0), 260);
+}
+
+function renderDictation(){
+  $('#dtIdx').textContent = state.idx + 1;
+  const bars = document.querySelectorAll('#dtBars i');
+  bars.forEach((b, i) => {
+    b.className = i < state.idx ? 'done' : (i === state.idx ? 'now' : '');
+  });
+  if(state.peeking) showAnswer();
+}
+function renderBars(){
+  $('#dtBars').innerHTML = Array.from({ length: state.queue.length }, () => '<i></i>').join('');
+  renderRep();
+}
+function renderRep(){
+  const n = state.settings.repeat;
+  const el = $('#dtRepText');
+  if(el) el.textContent = '第 ' + (Math.min(state.rep, n - 1) + 1) + ' / ' + n + ' 遍';
+}
+function setPlaying(on){
+  state.playing = on;
+  $('#dtPulse').classList.toggle('on', on);
+  $('#dtHint').textContent = on ? '正在播放' : '请书写';
+}
+function setPauseUI(paused){
+  const btn = $('#dtPlay');
+  btn.innerHTML = paused
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.4v13.2a.6.6 0 0 0 .92.5l10-6.6a.6.6 0 0 0 0-1L8.92 4.9a.6.6 0 0 0-.92.5z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
+  $('#dtPulse').classList.toggle('on', !paused && state.playing);
+  $('#dtHint').textContent = paused ? '已暂停' : (state.playing ? '正在播放' : '请书写');
+}
+function showAnswer(){
+  const w = state.queue[state.idx];
+  if(!w) return;
+  $('#ansK').textContent = w.k;
+  const r = $('#ansR');
+  r.textContent = w.k !== w.r ? w.r : '';
+  r.style.display = w.k !== w.r ? '' : 'none';
+  $('#ansM').innerHTML = `${w.m}<br><span class="ac">${w.ac !== undefined ? '音调 ' + w.ac + '（' + acType(w.ac) + '）' : '音调未收录'}</span>`;
+}
+function togglePeek(){
+  state.peeking = !state.peeking;
+  $('#dtAns').classList.toggle('show', state.peeking);
+  $('#peekBtn').textContent = state.peeking ? '收起答案' : '看一眼答案';
+  if(state.peeking) showAnswer();
+}
+function togglePause(){
+  if(!state.stack.includes('dictation')) return;
+  if(state.paused){
+    state.paused = false;
+    setPauseUI(false);
+    runFrom(state.idx, state.rep);
+  }else{
+    state.paused = true;
+    setPauseUI(true);
+    runToken++;
+    stopSpeech();
+    setPlaying(false);
+    $('#dtHint').textContent = '已暂停';
+  }
+}
+function jump(d){
+  if(!state.queue.length) return;
+  const n = Math.max(0, Math.min(state.queue.length - 1, state.idx + d));
+  state.paused = false;
+  runFrom(n, 0);
+}
+function replay(){
+  if(!state.queue.length) return;
+  state.paused = false;
+  runFrom(state.idx, 0);
+}
+function quitDictation(){
+  runToken++;
+  stopSpeech();
+  state.paused = false;
+  while(state.stack.length > 1) popScreen();
+  if(state.stack.length) popScreen();
+}
+function finishDictation(){
+  stopSpeech();
+  const secs = Math.round((Date.now() - state.startedAt) / 1000);
+  $('#statWords').textContent = state.queue.length;
+  $('#statRep').textContent = state.settings.repeat;
+  $('#statTime').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  $('#resultSub').textContent = `第 ${state.lesson} 課 · ${state.queue.length} 个单词`;
+  $('#resultList').innerHTML = state.queue.map((w, i) => `
+    <button class="res-item" onclick="playOne(${state.words.indexOf(w)})">
+      <span class="n">${String(i + 1).padStart(2, '0')}</span>
+      <span class="k">${w.k}</span>
+      ${w.k !== w.r ? `<span class="r">${w.r}</span>` : ''}
+      <span class="m">${w.m}</span>
+    </button>`).join('');
+  popScreen();
+  push('result');
+}
+
+/* ============================================================
+   杂项
+   ============================================================ */
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1600);
+}
+
+/* 偏好持久化 */
+function savePrefs(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      settings: state.settings,
+      lesson: state.lesson
+    }));
+  }catch(e){}
+}
+function loadPrefs(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    const p = JSON.parse(raw);
+    if(p.settings) Object.assign(state.settings, p.settings);
+    if(p.lesson) state.lesson = p.lesson;
+  }catch(e){}
+}
+function syncPrefsUI(){
+  const s = state.settings;
+  $$('#rateSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === s.rate));
+  $$('#repSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === s.repeat));
+  $('#keySw').classList.toggle('on', !!s.keyOnly);
+  $('#keySw').setAttribute('aria-checked', String(!!s.keyOnly));
+  $('#beepSw').classList.toggle('on', !!s.beep);
+  $('#beepSw').setAttribute('aria-checked', String(!!s.beep));
+  $('#keyOnlySw').classList.toggle('on', !!s.keyOnly);
+  $('#keyOnlySw').setAttribute('aria-checked', String(!!s.keyOnly));
+  const total = LESSONS.reduce((a, l) => a + l.words.filter(w => w.key).length, 0);
+  $('#keyTotal').textContent = total;
+}
+
+/* 键盘（桌面预览时可用） */
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    if($$('.sheet.on').length) closeAllSheets();
+    else if(state.stack.includes('dictation')) quitDictation();
+    else if(state.stack.length) popScreen();
+    return;
+  }
+  if(!state.stack.includes('dictation')) return;
+  if(e.key === ' '){ e.preventDefault(); togglePause(); }
+  else if(e.key === 'ArrowLeft') jump(-1);
+  else if(e.key === 'ArrowRight') jump(1);
+});
+
+/* ============================================================
+   初始化
+   ============================================================ */
+loadPrefs();
+syncPrefsUI();
+renderLessons();
+setTab('lessons');
+
+const first = LESSONS.find(l => l.no === state.lesson) || LESSONS[0];
+if(first && first.words.length){
+  state.lesson = first.no;
+  state.words = first.words;
+  syncCountRange();
+  updateSetupUI();
+  updatePillCounts();
+}
+$('#dtHint').textContent = '准备中';
+</script>
+</body>
+</html>
