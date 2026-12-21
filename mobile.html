@@ -682,6 +682,11 @@ input{font:inherit;color:inherit;background:none;border:0}
 .rd-play.on .ic-play{display:none}
 .rd-play.on .ic-stop{display:block}
 .rd-play:active{transform:scale(.92)}
+.lead-tools{display:inline-flex;align-items:center;gap:8px}
+.rd-play.sm{width:34px;height:34px;margin-top:-8px}
+.rd-play.sm svg{width:16px;height:16px}
+.ex-item,.dlg-item{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s ease}
+.ex-item.on,.dlg-item.on,.ex-item:active,.dlg-item:active{background:var(--accent-soft)}
 .rd-body{
   padding:12px 16px 18px;font-family:var(--font-jp);font-size:16px;line-height:2;
   letter-spacing:.15px;
@@ -1275,9 +1280,8 @@ function stopSpeech(){
 
 /* 短文朗读：按句切分，逐句高亮朗读；点句子从该句开始 */
 function clearReadingUI(){
-  $$('.rd-s.on').forEach(el => el.classList.remove('on'));
-  const b = $('#rdPlay');
-  if(b) b.classList.remove('on');
+  $$('.rd-s.on,.ex-item.on,.dlg-item.on').forEach(el => el.classList.remove('on'));
+  ['#rdPlay','#exPlay','#dlgPlay'].forEach(s => { const b = $(s); if(b) b.classList.remove('on'); });
 }
 function readingParts(ja){
   return String(ja || '').split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => {
@@ -1316,6 +1320,48 @@ function toggleReading(){
   const btn = $('#rdPlay');
   if(btn && btn.classList.contains('on')){ stopSpeech(); return; }
   playReading(0);
+}
+
+/* 例句 / 会话：逐句播放原声，点任意一句从该句开始 */
+async function playTextList(kind, fromIdx){
+  stopSpeech();
+  const isEx = kind === 'examples';
+  const box = $(isEx ? '#panelExamples' : '#panelDialogue');
+  if(!box) return;
+  const items = Array.from(box.querySelectorAll(isEx ? '.ex-item' : '.dlg-item'));
+  if(!items.length) return;
+  const txt = lessonText(state.lesson) || {};
+  const clips = (isEx ? txt.examplesAudio : txt.dialogueAudio) || [];
+  const lines = (isEx ? txt.examples : txt.dialogue) || [];
+  const token = ++readingToken;
+  const btn = $(isEx ? '#exPlay' : '#dlgPlay');
+  if(btn) btn.classList.add('on');
+  const start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < items.length) ? fromIdx : 0;
+  for(let i = start; i < items.length; i++){
+    if(token !== readingToken) return;
+    const el = items[i];
+    items.forEach(x => x.classList.remove('on'));
+    el.classList.add('on');
+    if(el.scrollIntoView) el.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    let ok = false;
+    if(clips[i]){
+      const r = await playClip(clips[i], state.settings.rate || 1);
+      if(token !== readingToken) return;
+      if(r === null) return;
+      ok = r === true;
+    }
+    if(!ok){
+      const line = lines[i] || {};
+      await speak(line.ja || '', token);
+      if(token !== readingToken) return;
+    }
+  }
+  if(token === readingToken) clearReadingUI();
+}
+function toggleTextList(kind){
+  const btn = $(kind === 'examples' ? '#exPlay' : '#dlgPlay');
+  if(btn && btn.classList.contains('on')){ stopSpeech(); return; }
+  playTextList(kind, 0);
 }
 
 /* iOS 播放被拦截时的提示 */
@@ -1448,6 +1494,12 @@ function lessonText(no){
 function pendingBlock(title, desc){
   return `<div class="pending"><b>${escHtml(title)}</b>${escHtml(desc)}</div>`;
 }
+function playBtnHtml(id, action, label){
+  return `<button class="rd-play sm" id="${id}" type="button" onclick="${action}" aria-label="${label}">` +
+    `<svg class="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>` +
+    `<svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>` +
+  `</button>`;
+}
 function renderLessonContent(no){
   const txt = lessonText(no);
   const lesson = LESSONS.find(l => l.no === no);
@@ -1463,15 +1515,15 @@ function renderLessonContent(no){
   const exBox = $('#panelExamples');
   if(ex.length){
     exBox.innerHTML =
-      `<div class="lead-note"><span><b>例文</b> · 本课例句</span><span>${ex.length} 句</span></div>` +
+      `<div class="lead-note"><span><b>例文</b> · 本课例句</span><span class="lead-tools"><span>${ex.length} 句</span>${playBtnHtml('exPlay', "toggleTextList('examples')", '播放全部例句')}</span></div>` +
       `<div class="text-card">` +
-      ex.map(e => `<div class="ex-item">` +
+      ex.map((e, i) => `<div class="ex-item" data-i="${i}">` +
         `<div class="ex-ja" lang="ja">${escHtml(e.ja)}</div>` +
         `<div class="ex-kana" lang="ja">${escHtml(e.kana)}</div>` +
         `<div class="ex-zh">${escHtml(e.zh)}</div>` +
       `</div>`).join('') +
       `</div>` +
-      `<p class="foot-note">例句来自《大家的日语 初级 II》第 ${no} 課，按教材顺序排列。</p>`;
+      `<p class="foot-note">例句来自《大家的日语 初级 II》第 ${no} 課，按教材顺序排列。点任意一句从该句播放原声，右上角按钮顺序播放全部。</p>`;
   } else {
     exBox.innerHTML = pendingBlock('本课例句待收录', '录入后会按教材顺序显示在这里。');
   }
@@ -1480,16 +1532,16 @@ function renderLessonContent(no){
   if(dlg.length){
     const theme = txt.theme || '';
     dlgBox.innerHTML =
-      `<div class="lead-note"><span><b>会話</b>` + (theme ? ` · <span class="sp" lang="ja">${escHtml(theme)}</span>` : '') + `</span><span>${dlg.length} 句</span></div>` +
+      `<div class="lead-note"><span><b>会話</b>` + (theme ? ` · <span class="sp" lang="ja">${escHtml(theme)}</span>` : '') + `</span><span class="lead-tools"><span>${dlg.length} 句</span>${playBtnHtml('dlgPlay', "toggleTextList('dialogue')", '播放全部会话')}</span></div>` +
       `<div class="text-card">` +
-      dlg.map(l => `<div class="dlg-item">` +
+      dlg.map((l, i) => `<div class="dlg-item" data-i="${i}">` +
         `<span class="dlg-who">${escHtml(l.who)}</span>` +
         `<div class="dlg-ja" lang="ja">${escHtml(l.ja)}</div>` +
         `<div class="dlg-kana" lang="ja">${escHtml(l.kana)}</div>` +
         `<div class="dlg-zh">${escHtml(l.zh)}</div>` +
       `</div>`).join('') +
       `</div>` +
-      `<p class="foot-note">会话按教材对话顺序排列，人物名使用中文译名。</p>`;
+      `<p class="foot-note">会话按教材对话顺序排列，人物名使用中文译名。点任意一句从该句播放原声，右上角按钮顺序播放全部。</p>`;
   } else {
     dlgBox.innerHTML = pendingBlock('本课会话待收录', '录入后会按对话顺序显示在这里。');
   }
@@ -1652,6 +1704,18 @@ $('#panelReading').addEventListener('click', e => {
   const s = e.target.closest('.rd-s');
   if(!s) return;
   playReading(+s.dataset.s);
+});
+$('#panelExamples').addEventListener('click', e => {
+  const item = e.target.closest('.ex-item');
+  if(!item) return;
+  if(item.classList.contains('on')){ stopSpeech(); return; }
+  playTextList('examples', +item.dataset.i);
+});
+$('#panelDialogue').addEventListener('click', e => {
+  const item = e.target.closest('.dlg-item');
+  if(!item) return;
+  if(item.classList.contains('on')){ stopSpeech(); return; }
+  playTextList('dialogue', +item.dataset.i);
 });
 $('#searchInput').addEventListener('input', e => {
   state.q = e.target.value;
