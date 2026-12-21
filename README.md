@@ -14,10 +14,13 @@
 
 ```
 tango/
-├── index.html          桌面版（样式与脚本内联；内嵌一份 L26–L50 词表副本）
-├── mobile.html         手机版（样式与脚本内联，加载 vocab.js）
-├── vocab.js            单词表 L26–L50（移动端使用）
+├── index.html          桌面版（样式与脚本内联）
+├── mobile.html         手机版（样式与脚本内联）
+├── vocab.js            单词表 L26–L50（两端共用）
 ├── content.js          课文文本 window.LESSON_TEXT（例句/会话/短文/对应音频路径，两端共用）
+├── sw.js               Service Worker：壳预缓存 + 音频离线缓存
+├── manifest.webmanifest / manifest-mobile.webmanifest  可安装到主屏的应用清单
+├── icons/              应用图标（192 / 512 / apple-touch-icon）
 ├── audio/
 │   ├── k1/             单词发音 858 条（mnn_<hash>.mp3）
 │   ├── k2/             后补的缺失单词发音 185 条
@@ -34,6 +37,13 @@ tango/
 - 播放交互：点任意一句只播这一句，再点一下停止或切到别的句子；右上角圆形按钮从头连播全部（例句/会话/短文页签一致）；播放中当前句自动滚动到视野舒适区。
 - 偏好保存在 `localStorage`：手机版记 `settings`（语速/重复遍数/只考 key 词等）与上次课次（键 `tango.mobile.v1`）；语音选择两端都用 `VOICE_KEY`。
 - 听写基于 `ended` 事件驱动，锁屏/切后台仍继续。
+- `vocab.js` 与 `content.js` 都以 `<script>` 直接引入，两端共用同一份数据。
+- **离线能力（PWA）**：页面注册 `sw.js`，三种策略——
+  - 页面 / JS / manifest：网络优先，成功后回写缓存，断网回退缓存；
+  - 音频（`/audio/`）：首次请求整段缓存，之后按 `Range` 切片返回 206，离线也能点句朗读、连播；
+  - 图标等图片：缓存优先。
+  - 首次联网打开一次后，应用壳即可离线启动；音频**听过一遍的**离线可播，没听过的离线会请求失败并回退系统 TTS。
+  - Service Worker 只在 HTTPS 或 `localhost` 生效；线上 GitHub Pages 是 HTTPS，本地请用 `http://localhost:8765`（用局域网 IP 的 `http://192.168.x.x` 调试时不会注册，属正常，不影响在线功能）。
 
 ---
 
@@ -53,6 +63,7 @@ tango/
    ```
 
 3. 等 Pages 自动构建（一般 1–2 分钟，Actions 页可看进度），访问上面的线上地址确认。GitHub Pages 有约 10 分钟缓存，看不到更新时强刷（电脑 Ctrl+F5，手机关掉标签页重开）。
+4. 手机端离线使用：用手机浏览器打开 <https://zfcraft.github.io/tango/mobile.html> 一次，等页面加载完；之后浏览器菜单选“添加到主屏幕”，从桌面图标进入即可全屏启动，并在断网时继续使用已加载的内容和听过的音频。
 
 ### 2. 本地预览
 
@@ -84,7 +95,7 @@ git checkout <commit> -- index.html mobile.html content.js
 
 ## 内容更新流程
 
-改完任何内容，先本地打开两端各点一遍，再提交推送。`content.js` 两端共用，改一次两边同时生效；`vocab.js` 目前只有手机版加载，桌面版改词必须改两处（见“已知问题”）。
+改完任何内容，先本地打开两端各点一遍，再提交推送。`vocab.js` 与 `content.js` 两端共用，改一次两边同时生效。
 
 ### 1. 修改单词表
 
@@ -101,7 +112,7 @@ git checkout <commit> -- index.html mobile.html content.js
 | `a` | 发音音频相对路径 | `audio/k1/mnn_1b3eed16f9ac73be.mp3` |
 | `ac` | 声调核位置 | `1` |
 
-> ⚠️ **桌面版 `index.html` 的内联脚本里内嵌了一份完全相同的 L26–L50 数据**（搜索 `const L49 =` 附近）。当前新增/修改单词需要**两处同步改**：`vocab.js` 与 `index.html` 内嵌副本。后续可把桌面版改为直接引用 `vocab.js` 来消除重复。
+> 词表只有 `vocab.js` 一份，桌面版与手机版都直接加载它；不用再改 `index.html`。
 
 - 新增单词发音：把 mp3 放到 `audio/k1/`（或 `audio/k2/`），文件名 `mnn_<hash>.mp3`，词条 `a` 指向它；没有音频时词条 `a` 留空，页面会回退 TTS。
 - 改完用浏览器控制台确认无报错，听写页单词数与发音正常。
@@ -161,16 +172,17 @@ LESSON_TEXT["30"] = {
 - [ ] 本地 `index.html`、`mobile.html` 打开无控制台报错
 - [ ] 抽查修改的那一课：单词、例句、会话、短文页签显示正常，点句单播、连播、停止、自动滚动正常
 - [ ] 音频路径都能返回 200（浏览器 Network 面板无 404）
-- [ ] 手机版 `node --check` 不适用（脚本内联），以浏览器实际运行为准；纯 JS 文件如 `vocab.js`、`content.js` 可先 `node --check vocab.js content.js`
+- [ ] 手机版 `node --check` 不适用（脚本内联），以浏览器实际运行为准；纯 JS 文件可先 `node --check sw.js vocab.js content.js`
 - [ ] 提交推送后，打开线上地址确认更新（Pages 有缓存，必要时强刷）
-- [ ] 若改了单词表：确认 `vocab.js` 与 `index.html` 内嵌副本两处一致
+- [ ] 若增删了 `sw.js` 里的预缓存清单 `SHELL`（如新增图标/页面），把文件顶部 `VERSION` 加 1；只改页面内容或音频则无需改版本（网络优先会自动更新）
+- [ ] 改了 `sw.js` 策略时，在浏览器 DevTools → Application → Service Workers 勾选 Offline 实测一次断网加载
 
 ---
 
 ## 已知问题 / 待办
 
 - 短文仅收录第 30 课，其余 24 课显示“本课短文待收录”。
-- 词表在 `vocab.js` 与 `index.html` 各存一份，需要手动同步。
 - 桌面版不保存上次课次与听写设置（刷新后回到第 26 课）；手机版会保存。
-- 尚无离线缓存（无 service worker / manifest）。
+- 离线状态下，未播放过的音频没有缓存；`manifest` 的两种语言图标为同一张“詞”字图标，暂无深色模式图标。
+- 桌面版与手机版的脚本仍是两份内联副本（逻辑同名重复），改交互要两端同步。
 - 版权提示：`audio/text/` 的例句/会话原声与短文原文来自教材配套材料，仓库目前为公开状态；如需长期公开托管建议转为私有仓库或移除相关资源，仅保留自录/自有内容。
