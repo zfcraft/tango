@@ -1289,6 +1289,26 @@ function readingParts(ja){
     return arr.map(s => s.trim()).filter(Boolean);
   }).filter(a => a.length);
 }
+/* 让当前朗读句停在视野偏上的舒适区，避免贴着屏幕最底部 */
+function followActive(el){
+  if(!el) return;
+  const sc = el.closest ? el.closest('.scroll') : null;
+  if(!sc){ if(el.scrollIntoView) el.scrollIntoView({ block:'center', behavior:'smooth' }); return; }
+  const viewH = sc.clientHeight || 0;
+  if(!viewH) return;
+  const sr = sc.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const top = r.top - sr.top;
+  const h = r.height || 44;
+  // 舒适区：上 16% 到下 62% 之间，已经在里面就不打扰
+  if(top >= viewH * 0.16 && top + h <= viewH * 0.62) return;
+  let target = sc.scrollTop + top - viewH * 0.36 + h / 2;
+  if(h > viewH * 0.48) target = sc.scrollTop + top - viewH * 0.10;
+  const max = Math.max(0, sc.scrollHeight - viewH);
+  target = Math.max(0, Math.min(max, target));
+  if(typeof sc.scrollTo === 'function') sc.scrollTo({ top: target, behavior: 'smooth' });
+  else sc.scrollTop = target;
+}
 async function playReading(fromIdx){
   stopSpeech();
   const spans = $$('#panelReading .rd-s');
@@ -1304,7 +1324,7 @@ async function playReading(fromIdx){
     const el = spans[i];
     $$('#panelReading .rd-s.on').forEach(s => s.classList.remove('on'));
     el.classList.add('on');
-    if(el.scrollIntoView) el.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    followActive(el);
     let ok = false;
     if(clips[i]){
       const r = await playClip(clips[i], state.settings.rate || 1);
@@ -1343,7 +1363,7 @@ async function playTextList(kind, fromIdx, single){
     const el = items[i];
     items.forEach(x => x.classList.remove('on'));
     el.classList.add('on');
-    if(el.scrollIntoView) el.scrollIntoView({ block:'nearest', behavior:'smooth' });
+    followActive(el);
     let ok = false;
     if(clips[i]){
       const r = await playClip(clips[i], state.settings.rate || 1);
