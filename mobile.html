@@ -1322,8 +1322,8 @@ function toggleReading(){
   playReading(0);
 }
 
-/* 例句 / 会话：逐句播放原声，点任意一句从该句开始 */
-async function playTextList(kind, fromIdx){
+/* 例句 / 会话：逐句播放原声。点一句只播该句（single）；右上角按钮从头连续播放全部 */
+async function playTextList(kind, fromIdx, single){
   stopSpeech();
   const isEx = kind === 'examples';
   const box = $(isEx ? '#panelExamples' : '#panelDialogue');
@@ -1335,9 +1335,10 @@ async function playTextList(kind, fromIdx){
   const lines = (isEx ? txt.examples : txt.dialogue) || [];
   const token = ++readingToken;
   const btn = $(isEx ? '#exPlay' : '#dlgPlay');
-  if(btn) btn.classList.add('on');
+  if(btn && !single) btn.classList.add('on');
   const start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < items.length) ? fromIdx : 0;
-  for(let i = start; i < items.length; i++){
+  const end = single ? start + 1 : items.length;
+  for(let i = start; i < end; i++){
     if(token !== readingToken) return;
     const el = items[i];
     items.forEach(x => x.classList.remove('on'));
@@ -1523,7 +1524,7 @@ function renderLessonContent(no){
         `<div class="ex-zh">${escHtml(e.zh)}</div>` +
       `</div>`).join('') +
       `</div>` +
-      `<p class="foot-note">例句来自《大家的日语 初级 II》第 ${no} 課，按教材顺序排列。点任意一句从该句播放原声，右上角按钮顺序播放全部。</p>`;
+      `<p class="foot-note">例句来自《大家的日语 初级 II》第 ${no} 課，按教材顺序排列。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。</p>`;
   } else {
     exBox.innerHTML = pendingBlock('本课例句待收录', '录入后会按教材顺序显示在这里。');
   }
@@ -1541,7 +1542,7 @@ function renderLessonContent(no){
         `<div class="dlg-zh">${escHtml(l.zh)}</div>` +
       `</div>`).join('') +
       `</div>` +
-      `<p class="foot-note">会话按教材对话顺序排列，人物名使用中文译名。点任意一句从该句播放原声，右上角按钮顺序播放全部。</p>`;
+      `<p class="foot-note">会话按教材对话顺序排列，人物名使用中文译名。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。</p>`;
   } else {
     dlgBox.innerHTML = pendingBlock('本课会话待收录', '录入后会按对话顺序显示在这里。');
   }
@@ -1709,13 +1710,13 @@ $('#panelExamples').addEventListener('click', e => {
   const item = e.target.closest('.ex-item');
   if(!item) return;
   if(item.classList.contains('on')){ stopSpeech(); return; }
-  playTextList('examples', +item.dataset.i);
+  playTextList('examples', +item.dataset.i, true);
 });
 $('#panelDialogue').addEventListener('click', e => {
   const item = e.target.closest('.dlg-item');
   if(!item) return;
   if(item.classList.contains('on')){ stopSpeech(); return; }
-  playTextList('dialogue', +item.dataset.i);
+  playTextList('dialogue', +item.dataset.i, true);
 });
 $('#searchInput').addEventListener('input', e => {
   state.q = e.target.value;
