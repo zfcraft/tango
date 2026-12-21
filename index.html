@@ -666,6 +666,98 @@ svg{display:inline-block}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
+
+/* ---------- 课内页签：单词 / 例句 / 会话 / 短文 ---------- */
+.icon-btn[hidden]{display:none}
+.lesson-tabs{display:flex;align-items:stretch;gap:2px;margin:2px 0 14px;border-bottom:1px solid var(--line)}
+.ltab{
+  position:relative;flex:0 0 auto;min-width:82px;min-height:44px;padding:0 18px;
+  display:inline-flex;align-items:baseline;justify-content:center;gap:5px;
+  font-size:14px;color:var(--ink-3);letter-spacing:.01em;
+  transition:color .16s ease;
+}
+.ltab i{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink-3);opacity:.85}
+.ltab:hover{color:var(--ink-2)}
+.ltab::after{
+  content:"";position:absolute;left:50%;right:50%;bottom:-1px;height:2px;border-radius:2px;
+  background:var(--accent);transition:left .22s cubic-bezier(.22,.9,.28,1),right .22s cubic-bezier(.22,.9,.28,1);
+}
+.ltab.on{color:var(--ink);font-weight:600}
+.ltab.on i{color:var(--accent);opacity:1}
+.ltab.on::after{left:24%;right:24%}
+.lesson-panel{animation:panelIn .22s ease both}
+.lesson-panel[hidden]{display:none}
+@keyframes panelIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.text-card{background:var(--surface);border-radius:var(--r-md);box-shadow:var(--shadow-1);overflow:hidden}
+.lead-note{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:2px 2px 10px;color:var(--ink-3);font-size:12px;letter-spacing:.01em;
+}
+.lead-note b{font-weight:600;color:var(--ink-2)}
+.lead-note .sp{font-family:var(--font-jp);color:var(--ink-2)}
+.lead-tools{display:inline-flex;align-items:center;gap:10px}
+.ex-item,.dlg-item{
+  padding:16px 20px;position:relative;cursor:pointer;
+  transition:background .18s ease;-webkit-tap-highlight-color:transparent;
+}
+.ex-item+.ex-item::before,.dlg-item+.dlg-item::before{
+  content:"";position:absolute;left:20px;right:20px;top:0;height:1px;background:var(--line-2);
+}
+.ex-item:hover,.dlg-item:hover{background:#FCFAF6}
+.ex-item.on,.dlg-item.on{background:var(--accent-soft)}
+.ex-ja,.dlg-ja{
+  font-family:var(--font-jp);font-size:17.5px;line-height:1.7;letter-spacing:.02em;
+  color:var(--ink);font-weight:500;
+}
+.ex-kana,.dlg-kana{font-size:12px;line-height:1.5;color:var(--ink-3);margin-top:4px;letter-spacing:.03em}
+.ex-zh,.dlg-zh{font-size:13.5px;line-height:1.6;color:var(--ink-2);margin-top:6px}
+.dlg-who{
+  display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.02em;
+  color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 8px;
+  margin-bottom:8px;
+}
+.rd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 22px 0}
+.rd-title{flex:1;min-width:0;font-family:var(--font-serif);font-size:21px;font-weight:600;line-height:1.45;letter-spacing:.02em}
+.rd-body{padding:12px 22px 20px;font-family:var(--font-jp);font-size:17px;line-height:2;letter-spacing:.02em}
+.rd-p{margin:0}
+.rd-p+.rd-p{margin-top:1.1em}
+.rd-s{
+  border-radius:4px;padding:2px 1px;margin:0 -1px;cursor:pointer;
+  transition:background .18s ease;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+.rd-s:hover{background:var(--paper-2)}
+.rd-s.on{background:var(--accent-soft)}
+.rd-zh{padding:0 22px 22px;font-size:13.5px;line-height:1.8;color:var(--ink-2);white-space:pre-wrap}
+.rd-play{
+  flex:0 0 auto;width:40px;height:40px;border-radius:50%;
+  display:grid;place-items:center;background:transparent;color:var(--accent);
+  border:1px solid var(--line);
+  transition:background .16s ease,color .16s ease,border-color .16s ease,transform .12s ease;
+}
+.rd-play:hover{background:var(--accent-soft);border-color:var(--accent)}
+.rd-play:active{transform:scale(.92)}
+.rd-play svg{width:18px;height:18px}
+.rd-play .ic-stop{display:none}
+.rd-play.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rd-play.on .ic-play{display:none}
+.rd-play.on .ic-stop{display:block}
+.rd-play.sm{width:32px;height:32px}
+.rd-play.sm svg{width:15px;height:15px}
+.pending{
+  background:var(--surface);border-radius:var(--r-md);box-shadow:var(--shadow-1);
+  padding:36px 24px;text-align:center;color:var(--ink-3);font-size:13.5px;line-height:1.85;
+}
+.pending b{display:block;font-size:15px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.foot-note{font-size:11.5px;color:var(--ink-3);padding:12px 2px 0;line-height:1.7}
+@media (max-width:520px){
+  .ltab{flex:1 1 0;min-width:0;padding:0 4px}
+  .ex-item,.dlg-item{padding:14px 16px}
+  .ex-ja,.dlg-ja{font-size:16.5px}
+  .rd-head{padding:16px 16px 0}
+  .rd-body{padding:12px 16px 18px;font-size:16px}
+  .rd-zh{padding:0 16px 18px}
+}
 </style>
 </head>
 <body>
@@ -755,25 +847,39 @@ svg{display:inline-block}
       <button class="icon-btn" onclick="openVoiceSheet()" aria-label="更换发音语音">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
       </button>
-      <button class="icon-btn" onclick="openSetup()" aria-label="开始听写" style="background:var(--ink);color:#fff">
+      <button class="icon-btn" id="wordsSetupBtn" onclick="openSetup()" aria-label="开始听写" style="background:var(--ink);color:#fff">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
       </button>
     </header>
 
-    <div class="word-toolbar" id="posFilter">
-      <button class="chip on" data-pos="all" onclick="setFilter('all')">全部</button>
-      <button class="chip" data-pos="重点" onclick="setFilter('重点')">
-        <svg viewBox="0 0 24 24" fill="currentColor" style="width:10px;height:10px"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
-        重点
-      </button>
-      <button class="chip" data-pos="名" onclick="setFilter('名')">名词</button>
-      <button class="chip" data-pos="动" onclick="setFilter('动')">动词</button>
-      <button class="chip" data-pos="其他" onclick="setFilter('其他')">其他</button>
-      <div style="flex:1"></div>
-      <button class="chip" onclick="revealAll()">展开释义</button>
+    <div class="lesson-tabs" id="lessonTabs" role="tablist" aria-label="本课内容">
+      <button class="ltab on" role="tab" aria-selected="true" data-ctab="words" onclick="setLessonTab('words')">单词<i id="ltWords"></i></button>
+      <button class="ltab" role="tab" aria-selected="false" data-ctab="examples" onclick="setLessonTab('examples')">例句<i id="ltExamples"></i></button>
+      <button class="ltab" role="tab" aria-selected="false" data-ctab="dialogue" onclick="setLessonTab('dialogue')">会话<i id="ltDialogue"></i></button>
+      <button class="ltab" role="tab" aria-selected="false" data-ctab="reading" onclick="setLessonTab('reading')">短文<i id="ltReading"></i></button>
     </div>
 
-    <div class="word-list" id="wordList"></div>
+    <div class="lesson-panel" id="panelWords">
+      <div class="word-toolbar" id="posFilter">
+        <button class="chip on" data-pos="all" onclick="setFilter('all')">全部</button>
+        <button class="chip" data-pos="重点" onclick="setFilter('重点')">
+          <svg viewBox="0 0 24 24" fill="currentColor" style="width:10px;height:10px"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
+          重点
+        </button>
+        <button class="chip" data-pos="名" onclick="setFilter('名')">名词</button>
+        <button class="chip" data-pos="动" onclick="setFilter('动')">动词</button>
+        <button class="chip" data-pos="其他" onclick="setFilter('其他')">其他</button>
+        <div style="flex:1"></div>
+        <button class="chip" onclick="revealAll()">展开释义</button>
+      </div>
+
+      <div class="word-list" id="wordList"></div>
+    </div>
+
+    <div class="lesson-panel" id="panelExamples" hidden></div>
+    <div class="lesson-panel" id="panelDialogue" hidden></div>
+    <div class="lesson-panel" id="panelReading" hidden></div>
+
     <button class="fab" id="fab" onclick="openSetup()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
       开始听写
@@ -970,6 +1076,7 @@ svg{display:inline-block}
   </div>
 </div>
 
+<script src="content.js"></script>
 <script>
 /* ==================== 数据 ==================== */
 /* 词表来源：github.com/vitto4/MinnaNoDS（第二版词条）+ github.com/cher112/japanese-learning-tools（中文释义） */
@@ -1015,6 +1122,7 @@ const state = {
 };
 let runToken = 0;
 let currentResolve = null;
+let readingToken = 0;
 let openRow = null;
 
 /* ==================== 语音 ==================== */
@@ -1215,7 +1323,7 @@ function playClip(src, rate){
     try{
       const p = audioEl.play();
       if(p && p.catch) p.catch(err => {
-        if(err && /NotAllowed/i.test(String(err.name || ''))) showGate();
+        if(err && /NotAllowed/i.test(String(err.name || '')) && typeof showGate === 'function') showGate();
         finish(false);
       });
     }catch(e){ finish(false); }
@@ -1254,6 +1362,8 @@ function speak(text, token){
   });
 }
 function stopSpeech(){
+  readingToken++;
+  clearReadingUI();
   stopAudio();
   if(currentResolve){ const f = currentResolve; currentResolve = null; f(); }
   if(synth) synth.cancel();
@@ -1265,8 +1375,255 @@ function beep(token){
   return playClip(clipUrl(170, 1046), 1);
 }
 
+/* ============================================================
+   本课内容：例句 / 会话 / 短文（数据见 content.js 的 LESSON_TEXT）
+   交互与手机版一致：点句只播该句 / 右上角连播全部 / 当前句停在舒适区
+   ============================================================ */
+function escHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+  ));
+}
+function lessonText(no){
+  return (window.LESSON_TEXT && LESSON_TEXT[String(no)]) || null;
+}
+function pendingBlock(title, desc){
+  return `<div class="pending"><b>${escHtml(title)}</b>${escHtml(desc)}</div>`;
+}
+function playBtnHtml(id, action, label){
+  return `<button class="rd-play sm" id="${id}" type="button" onclick="${action}" aria-label="${label}">` +
+    `<svg class="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>` +
+    `<svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>` +
+  `</button>`;
+}
+function clearReadingUI(){
+  document.querySelectorAll('.rd-s.on,.ex-item.on,.dlg-item.on').forEach(el => el.classList.remove('on'));
+  ['rdPlay','exPlay','dlgPlay'].forEach(id => { const b = document.getElementById(id); if(b) b.classList.remove('on'); });
+}
+function readingParts(ja){
+  return String(ja || '').split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => {
+    const arr = p.match(/[^。！？!?]*[。！？!?]+[」』）)]?|[^。！？!?]+/g) || [p];
+    return arr.map(s => s.trim()).filter(Boolean);
+  }).filter(a => a.length);
+}
+/* 当前朗读句停在视野偏上的舒适区，避免贴在屏幕最底部 */
+function followActive(el){
+  if(!el) return;
+  const vh = window.innerHeight || 0;
+  if(!vh) return;
+  const r = el.getBoundingClientRect();
+  const h = r.height || 44;
+  if(r.top >= vh * 0.14 && r.bottom <= vh * 0.68) return;
+  let y = window.pageYOffset + r.top - vh * 0.34 + h / 2;
+  if(h > vh * 0.46) y = window.pageYOffset + r.top - vh * 0.10;
+  const max = Math.max(0, document.documentElement.scrollHeight - vh);
+  y = Math.max(0, Math.min(max, y));
+  window.scrollTo({ top: y, behavior: 'smooth' });
+}
+/* 短文：优先播逐句原声，缺失或失败时回退系统朗读；点句从该句连读 */
+async function playReading(fromIdx){
+  stopSpeech();
+  const spans = Array.from(document.querySelectorAll('#panelReading .rd-s'));
+  if(!spans.length) return;
+  const token = ++readingToken;
+  const btn = document.getElementById('rdPlay');
+  if(btn) btn.classList.add('on');
+  const rd = (lessonText(state.lesson) || {}).reading || {};
+  const clips = Array.isArray(rd.audio) ? rd.audio : [];
+  const start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < spans.length) ? fromIdx : 0;
+  for(let i = start; i < spans.length; i++){
+    if(token !== readingToken) return;
+    const el = spans[i];
+    document.querySelectorAll('#panelReading .rd-s.on').forEach(s => s.classList.remove('on'));
+    el.classList.add('on');
+    followActive(el);
+    let ok = false;
+    if(clips[i]){
+      const r = await playClip(clips[i], state.settings.rate || 1);
+      if(token !== readingToken) return;
+      if(r === null) return;
+      ok = r === true;
+    }
+    if(!ok) await speak(el.textContent || '', token);
+    if(token !== readingToken) return;
+  }
+  if(token === readingToken) clearReadingUI();
+}
+function toggleReading(){
+  const btn = document.getElementById('rdPlay');
+  if(btn && btn.classList.contains('on')){ stopSpeech(); return; }
+  playReading(0);
+}
+/* 例句 / 会话：点一句只播该句（single）；右上角按钮从头连续播放全部 */
+async function playTextList(kind, fromIdx, single){
+  stopSpeech();
+  const isEx = kind === 'examples';
+  const box = document.getElementById(isEx ? 'panelExamples' : 'panelDialogue');
+  if(!box) return;
+  const items = Array.from(box.querySelectorAll(isEx ? '.ex-item' : '.dlg-item'));
+  if(!items.length) return;
+  const txt = lessonText(state.lesson) || {};
+  const clips = (isEx ? txt.examplesAudio : txt.dialogueAudio) || [];
+  const lines = (isEx ? txt.examples : txt.dialogue) || [];
+  const token = ++readingToken;
+  const btn = document.getElementById(isEx ? 'exPlay' : 'dlgPlay');
+  if(btn && !single) btn.classList.add('on');
+  const start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < items.length) ? fromIdx : 0;
+  const end = single ? start + 1 : items.length;
+  for(let i = start; i < end; i++){
+    if(token !== readingToken) return;
+    const el = items[i];
+    items.forEach(x => x.classList.remove('on'));
+    el.classList.add('on');
+    followActive(el);
+    let ok = false;
+    if(clips[i]){
+      const r = await playClip(clips[i], state.settings.rate || 1);
+      if(token !== readingToken) return;
+      if(r === null) return;
+      ok = r === true;
+    }
+    if(!ok){
+      const line = lines[i] || {};
+      await speak(line.ja || '', token);
+      if(token !== readingToken) return;
+    }
+  }
+  if(token === readingToken) clearReadingUI();
+}
+function toggleTextList(kind){
+  const btn = document.getElementById(kind === 'examples' ? 'exPlay' : 'dlgPlay');
+  if(btn && btn.classList.contains('on')){ stopSpeech(); return; }
+  playTextList(kind, 0);
+}
+function renderLessonContent(no){
+  const txt = lessonText(no);
+  const lesson = LESSONS.find(l => l.no === no);
+  const ex = txt && txt.examples ? txt.examples : [];
+  const dlg = txt && txt.dialogue ? txt.dialogue : [];
+  const rd = txt && txt.reading ? txt.reading : null;
+
+  document.getElementById('ltWords').textContent = lesson ? lesson.words.length : '—';
+  document.getElementById('ltExamples').textContent = ex.length || '—';
+  document.getElementById('ltDialogue').textContent = dlg.length || '—';
+  document.getElementById('ltReading').textContent = rd ? '1' : '—';
+
+  const exBox = document.getElementById('panelExamples');
+  if(ex.length){
+    exBox.innerHTML =
+      `<div class="lead-note"><span><b>例文</b> · 本课例句</span><span class="lead-tools"><span>${ex.length} 句</span>${playBtnHtml('exPlay', "toggleTextList('examples')", '播放全部例句')}</span></div>` +
+      `<div class="text-card">` +
+      ex.map((e, i) => `<div class="ex-item" data-i="${i}">` +
+        `<div class="ex-ja" lang="ja">${escHtml(e.ja)}</div>` +
+        `<div class="ex-kana" lang="ja">${escHtml(e.kana)}</div>` +
+        `<div class="ex-zh">${escHtml(e.zh)}</div>` +
+      `</div>`).join('') +
+      `</div>` +
+      `<p class="foot-note">例句来自《大家的日语 初级 II》第 ${no} 課，按教材顺序排列。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。</p>`;
+  } else {
+    exBox.innerHTML = pendingBlock('本课例句待收录', '录入后会按教材顺序显示在这里。');
+  }
+
+  const dlgBox = document.getElementById('panelDialogue');
+  if(dlg.length){
+    const theme = txt.theme || '';
+    dlgBox.innerHTML =
+      `<div class="lead-note"><span><b>会話</b>` + (theme ? ` · <span class="sp" lang="ja">${escHtml(theme)}</span>` : '') + `</span><span class="lead-tools"><span>${dlg.length} 句</span>${playBtnHtml('dlgPlay', "toggleTextList('dialogue')", '播放全部会话')}</span></div>` +
+      `<div class="text-card">` +
+      dlg.map((l, i) => `<div class="dlg-item" data-i="${i}">` +
+        `<span class="dlg-who">${escHtml(l.who)}</span>` +
+        `<div class="dlg-ja" lang="ja">${escHtml(l.ja)}</div>` +
+        `<div class="dlg-kana" lang="ja">${escHtml(l.kana)}</div>` +
+        `<div class="dlg-zh">${escHtml(l.zh)}</div>` +
+      `</div>`).join('') +
+      `</div>` +
+      `<p class="foot-note">会话按教材对话顺序排列，人物名使用中文译名。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。</p>`;
+  } else {
+    dlgBox.innerHTML = pendingBlock('本课会话待收录', '录入后会按对话顺序显示在这里。');
+  }
+
+  const rdBox = document.getElementById('panelReading');
+  if(rd && rd.ja){
+    let si = 0;
+    const paras = readingParts(rd.ja);
+    const body = paras.map(arr => `<p class="rd-p">` +
+      arr.map(s => `<span class="rd-s" data-s="${si++}">${escHtml(s)}</span>`).join('') +
+      `</p>`).join('');
+    rdBox.innerHTML =
+      `<div class="lead-note"><span><b>読解</b> · 练习题后的短文</span><span>1 篇</span></div>` +
+      `<div class="text-card">` +
+      `<div class="rd-head">` +
+        `<div class="rd-title" lang="ja">${escHtml(rd.title || '')}</div>` +
+        `<button class="rd-play" id="rdPlay" type="button" onclick="toggleReading()" aria-label="朗读全文">` +
+          `<svg class="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>` +
+          `<svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>` +
+        `</button>` +
+      `</div>` +
+      `<div class="rd-body" lang="ja">${body}</div>` +
+      (rd.zh ? `<div class="rd-zh">${escHtml(rd.zh)}</div>` : '') +
+      `</div>` +
+      `<p class="foot-note">点任意句子从该句开始朗读；右上角按钮播放全文，再点一次停止。</p>`;
+  } else {
+    rdBox.innerHTML = pendingBlock('本课短文待收录', '教材第 ' + no + ' 課「問題」最后的短文尚未录入。');
+  }
+}
+function setLessonTab(tab){
+  if(!['words','examples','dialogue','reading'].includes(tab)) tab = 'words';
+  const changed = state.contentTab !== tab;
+  if(changed) stopSpeech();
+  state.contentTab = tab;
+  document.querySelectorAll('#lessonTabs .ltab').forEach(b => {
+    const on = b.dataset.ctab === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  ['words','examples','dialogue','reading'].forEach(t => {
+    const p = document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1));
+    if(p) p.hidden = t !== tab;
+  });
+  const isWords = tab === 'words';
+  const fab = document.getElementById('fab'); if(fab) fab.hidden = !isWords;
+  const gear = document.getElementById('wordsSetupBtn'); if(gear) gear.hidden = !isWords;
+
+  const lesson = LESSONS.find(l => l.no === state.lesson);
+  const txt = lessonText(state.lesson);
+  const sub = document.getElementById('wordsSub');
+  if(sub){
+    if(isWords && lesson){
+      const keyN = lesson.words.filter(w => w.key).length;
+      const audioN = lesson.words.filter(w => w.a).length;
+      sub.textContent = lesson.words.length + ' 个单词 · 重点 ' + keyN + (audioN ? ' · 真人 ' + audioN : '') + ' · 点击朗读';
+    } else if(tab === 'examples'){
+      sub.textContent = txt && txt.examples && txt.examples.length ? `例句 · ${txt.examples.length} 句` : '例句 · 待收录';
+    } else if(tab === 'dialogue'){
+      sub.textContent = txt && txt.dialogue && txt.dialogue.length ? `会话 · ${txt.dialogue.length} 句` : '会话 · 待收录';
+    } else if(tab === 'reading'){
+      sub.textContent = txt && txt.reading && txt.reading.ja ? '短文 · 1 篇' : '短文 · 待收录';
+    }
+  }
+  if(changed) window.scrollTo(0, 0);
+}
+document.getElementById('panelReading').addEventListener('click', e => {
+  const s = e.target.closest('.rd-s');
+  if(!s) return;
+  playReading(+s.dataset.s);
+});
+document.getElementById('panelExamples').addEventListener('click', e => {
+  const item = e.target.closest('.ex-item');
+  if(!item) return;
+  if(item.classList.contains('on')){ stopSpeech(); return; }
+  playTextList('examples', +item.dataset.i, true);
+});
+document.getElementById('panelDialogue').addEventListener('click', e => {
+  const item = e.target.closest('.dlg-item');
+  if(!item) return;
+  if(item.classList.contains('on')){ stopSpeech(); return; }
+  playTextList('dialogue', +item.dataset.i, true);
+});
+
 /* ==================== 导航 ==================== */
 function go(name){
+  if(name !== 'words') stopSpeech();
   document.querySelectorAll('.view').forEach(v=>{
     v.classList.toggle('active', v.dataset.view===name);
   });
@@ -1276,12 +1633,13 @@ function go(name){
   document.body.scrollTop = 0;
   requestAnimationFrame(()=>{ window.scrollTo(0,0); });
   const fab = document.getElementById('fab');
-  fab.hidden = (name!=='words');
+  fab.hidden = (name!=='words') || (!!state.contentTab && state.contentTab!=='words');
 }
 function openBook(){ renderLessons(); go('lessons'); }
 function openLesson(no){
   const lesson = LESSONS.find(l=>l.no===no);
   if(!lesson || !lesson.words.length) return;
+  stopSpeech();
   state.lesson = no;
   state.words = lesson.words;
   document.getElementById('wordsTitle').textContent = '第 ' + no + ' 課';
@@ -1291,9 +1649,11 @@ function openLesson(no){
   document.getElementById('wordsSub').textContent = lesson.words.length + ' 个单词 · 重点 ' + keyN + audioTip + ' · 点击朗读';
   document.getElementById('setupSub').textContent = '第 ' + no + ' 課';
   renderWords();
+  renderLessonContent(no);
   setFilter('all');
   resetSettings();
   go('words');
+  setLessonTab('words');
   document.getElementById('fab').hidden = false;
 }
 
