@@ -694,12 +694,19 @@ input{font:inherit;color:inherit;background:none;border:0}
 .rd-p{margin:0}
 .rd-p+.rd-p{margin-top:1.1em}
 .rd-s{
-  border-radius:4px;padding:2px 1px;margin:0 -1px;
+  border-radius:4px;padding:2px 1px;margin:0 -1px;cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   transition:background .18s ease;
   -webkit-box-decoration-break:clone;box-decoration-break:clone;
 }
 .rd-s.on{background:var(--accent-soft)}
 .rd-zh{padding:0 16px 18px;font-size:13.5px;line-height:1.7;color:var(--ink2);white-space:pre-wrap}
+.rd-zh-s{
+  border-radius:4px;padding:2px 2px;margin:0 -2px;
+  transition:background .18s ease,color .18s ease;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+.rd-zh-s.on{background:var(--accent-soft);color:var(--ink)}
 .pending{
   background:var(--card);border-radius:var(--r-card);box-shadow:var(--shadow-1);
   padding:30px 22px;text-align:center;color:var(--ink3);font-size:13.5px;line-height:1.85;
@@ -1280,8 +1287,33 @@ function stopSpeech(){
 
 /* 短文朗读：按句切分，逐句高亮朗读；点句子从该句开始 */
 function clearReadingUI(){
-  $$('.rd-s.on,.ex-item.on,.dlg-item.on').forEach(el => el.classList.remove('on'));
+  $$('.rd-s.on,.rd-zh-s.on,.ex-item.on,.dlg-item.on').forEach(el => el.classList.remove('on'));
   ['#rdPlay','#exPlay','#dlgPlay'].forEach(s => { const b = $(s); if(b) b.classList.remove('on'); });
+}
+/* 中译逐句拆分：优先用与日文句一一对应的 zhParts，其次按中文句末标点自动切分；句数对不上则返回 null（不高亮） */
+function readingZhParts(rd, n){
+  if(Array.isArray(rd.zhParts) && rd.zhParts.length === n) return rd.zhParts;
+  const raw = String(rd.zh || '');
+  if(!raw) return null;
+  const arr = raw.replace(/\n+/g, '').match(/[^。！？!?]*[。！？!?]+[”"」』）)]?|[^。！？!?]+/g) || [];
+  const parts = arr.map(s => s.trim()).filter(Boolean);
+  return parts.length === n ? parts : null;
+}
+/* 预取当前课文音频，避免点句或连播时等下载 */
+const clipPreload = new Map();
+function preloadClip(src){
+  if(!src || clipPreload.has(src)) return;
+  try{
+    const a = new Audio();
+    a.preload = 'auto';
+    a.src = src;
+    clipPreload.set(src, a);
+    if(clipPreload.size > 48) clipPreload.delete(clipPreload.keys().next().value);
+  }catch(e){}
+}
+function preloadReadingClips(){
+  const rd = (lessonText(state.lesson) || {}).reading || {};
+  if(Array.isArray(rd.audio)) rd.audio.forEach(preloadClip);
 }
 function readingParts(ja){
   return String(ja || '').split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => {
@@ -1309,21 +1341,25 @@ function followActive(el){
   if(typeof sc.scrollTo === 'function') sc.scrollTo({ top: target, behavior: 'smooth' });
   else sc.scrollTop = target;
 }
-async function playReading(fromIdx){
+async function playReading(fromIdx, single){
   stopSpeech();
   const spans = $$('#panelReading .rd-s');
   if(!spans.length) return;
   const token = ++readingToken;
   const btn = $('#rdPlay');
-  if(btn) btn.classList.add('on');
+  if(btn && !single) btn.classList.add('on');
   const rd = (lessonText(state.lesson) || {}).reading || {};
   const clips = Array.isArray(rd.audio) ? rd.audio : [];
-  let start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < spans.length) ? fromIdx : 0;
-  for(let i = start; i < spans.length; i++){
+  clips.forEach(preloadClip);
+  const start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < spans.length) ? fromIdx : 0;
+  const end = single ? start + 1 : spans.length;
+  for(let i = start; i < end; i++){
     if(token !== readingToken) return;
     const el = spans[i];
-    $$('#panelReading .rd-s.on').forEach(s => s.classList.remove('on'));
+    $$('#panelReading .rd-s.on, #panelReading .rd-zh-s.on').forEach(s => s.classList.remove('on'));
     el.classList.add('on');
+    const zh = $('#panelReading .rd-zh-s[data-s="' + i + '"]');
+    if(zh) zh.classList.add('on');
     followActive(el);
     let ok = false;
     if(clips[i]){
@@ -1363,6 +1399,7 @@ async function playTextList(kind, fromIdx, single){
     const el = items[i];
     items.forEach(x => x.classList.remove('on'));
     el.classList.add('on');
+    if(clips[i + 1]) preloadClip(clips[i + 1]);
     followActive(el);
     let ok = false;
     if(clips[i]){
@@ -1574,6 +1611,10 @@ function renderLessonContent(no){
     const body = paras.map(arr => `<p class="rd-p">` +
       arr.map(s => `<span class="rd-s" data-s="${si++}">${escHtml(s)}</span>`).join('') +
       `</p>`).join('');
+    const zhParts = readingZhParts(rd, si);
+    const zhHtml = zhParts
+      ? `<div class="rd-zh">` + zhParts.map((z, i) => `<span class="rd-zh-s" data-s="${i}">${escHtml(z)}</span>`).join('') + `</div>`
+      : (rd.zh ? `<div class="rd-zh">${escHtml(rd.zh)}</div>` : '');
     rdBox.innerHTML =
       `<div class="lead-note"><span><b>読解</b> · 练习题后的短文</span><span>1 篇</span></div>` +
       `<div class="text-card">` +
@@ -1585,9 +1626,9 @@ function renderLessonContent(no){
         `</button>` +
       `</div>` +
       `<div class="rd-body" lang="ja">${body}</div>` +
-      (rd.zh ? `<div class="rd-zh">${escHtml(rd.zh)}</div>` : '') +
+      zhHtml +
       `</div>` +
-      `<p class="foot-note">点任意句子从该句开始朗读；右上角按钮播放全文，再点一次停止。</p>`;
+      `<p class="foot-note">点任意一句只读该句，中文译文同步高亮，再点一下停止；右上角按钮从头连播全文。</p>`;
   } else {
     rdBox.innerHTML = pendingBlock('本课短文待收录', '教材第 ' + no + ' 課「問題」最后的短文尚未录入。');
   }
@@ -1596,6 +1637,7 @@ function setLessonTab(tab){
   if(!['words','examples','dialogue','reading'].includes(tab)) tab = 'words';
   if(state.contentTab !== tab) stopSpeech();
   state.contentTab = tab;
+  if(tab === 'reading') preloadReadingClips();
   $$('#lessonTabs .ltab').forEach(b => {
     const on = b.dataset.ctab === tab;
     b.classList.toggle('on', on);
@@ -1724,7 +1766,8 @@ $('#posFilter').addEventListener('click', e => {
 $('#panelReading').addEventListener('click', e => {
   const s = e.target.closest('.rd-s');
   if(!s) return;
-  playReading(+s.dataset.s);
+  if(s.classList.contains('on')){ stopSpeech(); return; }
+  playReading(+s.dataset.s, true);
 });
 $('#panelExamples').addEventListener('click', e => {
   const item = e.target.closest('.ex-item');
