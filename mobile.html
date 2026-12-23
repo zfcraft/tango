@@ -658,7 +658,7 @@ input{font:inherit;color:inherit;background:none;border:0}
 .ex-kana,.dlg-kana{font-size:12px;line-height:1.5;color:var(--ink3);margin-top:3px;letter-spacing:.2px}
 .ex-zh,.dlg-zh{font-size:13.5px;line-height:1.55;color:var(--ink2);margin-top:5px}
 .lead-note{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:2px 4px 10px;color:var(--ink3);font-size:12px;letter-spacing:.1px;
 }
 .lead-note b{font-weight:600;color:var(--ink2)}
@@ -707,15 +707,18 @@ input{font:inherit;color:inherit;background:none;border:0}
   -webkit-box-decoration-break:clone;box-decoration-break:clone;
 }
 .rd-zh-s.on{background:var(--accent-soft);color:var(--ink)}
-.rd-kana{
-  flex:none;height:30px;margin-top:2px;padding:0 12px;border-radius:999px;
+.kana-btn{
+  flex:none;height:32px;padding:0 13px;border-radius:999px;
   border:.6px solid var(--line);background:transparent;color:var(--ink2);
-  font:500 12px/28px var(--font);letter-spacing:.08em;cursor:pointer;
+  font:600 12px/30px var(--font);letter-spacing:.06em;cursor:pointer;
   transition:background .16s ease,color .16s ease,border-color .16s ease;
   -webkit-tap-highlight-color:transparent;touch-action:manipulation;
 }
-.rd-kana[aria-pressed="true"]{background:var(--accent-soft);border-color:rgba(184,65,58,.38);color:var(--accent-deep)}
-.rd-kana:active{transform:scale(.96)}
+.kana-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:rgba(184,65,58,.38);color:var(--accent-deep)}
+.kana-btn:active{transform:scale(.96)}
+.ex-ja ruby,.dlg-ja ruby,.rd-s ruby,.lp-ph-ja ruby{ruby-position:over;ruby-align:center}
+.ex-ja rt,.dlg-ja rt,.lp-ph-ja rt{font-size:.56em;font-weight:400;color:var(--ink3);letter-spacing:0;font-family:var(--font-jp)}
+.kana-on .ex-kana,.kana-on .dlg-kana{display:none}
 .rd-nbtn{
   display:inline-block;margin-left:4px;padding:0 6px;border:0;border-radius:6px;
   background:var(--accent-soft);color:var(--accent-deep);
@@ -740,8 +743,48 @@ input{font:inherit;color:inherit;background:none;border:0}
 .nt-sep{display:block;border-top:1px solid var(--line-soft);margin:8px 0 6px}
 .nt-note{display:block;position:relative;margin-top:5px;padding-left:14px;font-size:12.5px;line-height:1.7;color:var(--ink)}
 .nt-note::before{content:"";position:absolute;left:2px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
-.rd-s ruby{ruby-position:over}
-.rd-s rt{font-size:.56em;font-weight:400;color:var(--ink3);letter-spacing:0;font-family:var(--font-jp)}
+/* 本课要点卡：例句归纳 + 会话惯用表达 */
+.lp-card{
+  margin-top:14px;padding:14px 14px 15px 15px;
+  background:var(--bg-elev);border-left:2px solid var(--accent);border-radius:0 12px 12px 0;
+}
+.lp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lp-kicker{font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--accent)}
+.lp-title{font-family:var(--font-serif);font-size:15.5px;font-weight:600;color:var(--ink);letter-spacing:.1px}
+.lp-toggle{
+  margin-left:auto;height:30px;padding:0 11px;border-radius:999px;
+  border:.6px solid var(--line);background:var(--card);color:var(--ink2);
+  font:600 11.5px/28px var(--font);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.lp-toggle:active{transform:scale(.96)}
+.lp-card.collapsed .lp-body{display:none}
+.lp-sec{margin-top:12px}
+.lp-sec+.lp-sec{padding-top:12px;border-top:1px solid var(--line)}
+.lp-sec-h{display:flex;align-items:baseline;gap:7px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--ink2)}
+.lp-sec-h span{font-size:10.5px;font-weight:400;letter-spacing:0;color:var(--ink3)}
+.lp-list,.lp-phrases{list-style:none;margin-top:2px}
+.lp-item{padding:10px 0;border-top:1px solid var(--line-soft)}
+.lp-item:first-child{border-top:0}
+.lp-pat{display:inline-block;font-family:var(--font-jp);font-size:14.5px;font-weight:600;color:var(--accent-deep);letter-spacing:.1px}
+.lp-form{
+  display:inline-block;margin-left:5px;padding:1px 6px;border-radius:5px;
+  background:var(--card);border:.6px solid var(--line);
+  font-size:10.5px;line-height:1.6;color:var(--ink2);vertical-align:2px;
+}
+.lp-desc{margin-top:5px;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.lp-ex{
+  margin-top:7px;padding:3px 10px;border-radius:999px;border:.6px solid transparent;
+  background:var(--card);color:var(--accent-deep);
+  font:600 11px/18px var(--font);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.lp-ex:active{background:var(--accent-soft);border-color:var(--accent)}
+.lp-phrases li{padding:9px 0;border-top:1px solid var(--line-soft)}
+.lp-phrases li:first-child{border-top:0}
+.lp-ph-ja{display:block;font-family:var(--font-jp);font-size:14px;font-weight:600;color:var(--ink);line-height:1.7}
+.lp-ph-zh{display:block;font-size:12.5px;color:var(--ink);margin-top:1px}
+.lp-ph-use{display:block;font-size:11.5px;color:var(--ink3);line-height:1.65;margin-top:2px}
 .pending{
   background:var(--card);border-radius:var(--r-card);box-shadow:var(--shadow-1);
   padding:30px 22px;text-align:center;color:var(--ink3);font-size:13.5px;line-height:1.85;
@@ -1414,17 +1457,71 @@ function toggleNote(i){
   const card = btn.nextElementSibling;
   if(card && card.classList.contains('rd-nt')) followActive(btn);
 }
+function lessonKana(){
+  return (window.LESSON_KANA || {})[String(state.lesson)] || null;
+}
+function lessonPoints(){
+  return (window.LESSON_POINTS || {})[String(state.lesson)] || null;
+}
+function kanaBtnHtml(){
+  return `<button class="kana-btn" type="button" aria-pressed="${state.kana ? 'true' : 'false'}" onclick="toggleKana()" aria-label="显示或隐藏假名注音">かな</button>`;
+}
+function pointsCardHtml(pts){
+  const g = (pts.grammar || []).map(it =>
+    `<li class="lp-item">` +
+      `<span class="lp-pat">${escHtml(it.p)}</span>` +
+      (it.f ? `<span class="lp-form">${escHtml(it.f)}</span>` : '') +
+      `<p class="lp-desc">${escHtml(it.d)}</p>` +
+      (typeof it.e === 'number' ? `<button class="lp-ex" type="button" data-ex="${it.e}" aria-label="播放例句 ${it.e + 1}">例 ${it.e + 1} ↗</button>` : '') +
+    `</li>`).join('');
+  const ph = (pts.phrases || []).map(it =>
+    `<li><span class="lp-ph-ja" lang="ja" data-ja="${escHtml(it.ja)}" data-ruby="${escHtml(it.ruby)}">${state.kana ? it.ruby : escHtml(it.ja)}</span>` +
+    `<span class="lp-ph-zh">${escHtml(it.zh)}</span>` +
+    `<span class="lp-ph-use">${escHtml(it.use)}</span></li>`).join('');
+  return `<section class="lp-card" aria-label="本课要点">` +
+    `<div class="lp-head"><span class="lp-kicker">第 ${state.lesson} 課 · ポイント</span>` +
+    `<h3 class="lp-title">本课语法要点</h3>` +
+    `<button class="lp-toggle" type="button" aria-expanded="true" onclick="togglePointsCard(this)" aria-label="展开或收起本课要点">收起</button></div>` +
+    `<div class="lp-body">` +
+      (g ? `<div class="lp-sec"><div class="lp-sec-h">文法 <span>${pts.grammar.length} 条</span></div><ul class="lp-list">${g}</ul></div>` : '') +
+      (ph ? `<div class="lp-sec"><div class="lp-sec-h">会話の決まり文句 <span>${pts.phrases.length} 句</span></div><ul class="lp-phrases">${ph}</ul></div>` : '') +
+    `</div></section>`;
+}
+function togglePointsCard(btn){
+  const card = btn.closest('.lp-card');
+  const collapsed = card.classList.toggle('collapsed');
+  btn.setAttribute('aria-expanded', String(!collapsed));
+  btn.textContent = collapsed ? '展开' : '收起';
+}
 function applyKanaUI(){
-  const panel = $('#panelReading');
+  const k = lessonKana();
   const notes = readingNotes();
-  const btn = $('#rdKanaBtn');
-  if(btn) btn.setAttribute('aria-pressed', state.kana ? 'true' : 'false');
-  if(!panel || !notes) return;
-  $$('#panelReading .rd-s').forEach(el => {
-    const n = notes[+el.dataset.s];
-    if(!n) return;
-    el.innerHTML = state.kana ? n.ruby : escHtml(n.s);
+  const txt = lessonText(state.lesson) || {};
+  $$('.kana-btn').forEach(b => b.setAttribute('aria-pressed', state.kana ? 'true' : 'false'));
+  const exBox = $('#panelExamples');
+  const dlgBox = $('#panelDialogue');
+  const rdBox = $('#panelReading');
+  if(exBox) exBox.classList.toggle('kana-on', !!(state.kana && k && k.ex));
+  if(dlgBox) dlgBox.classList.toggle('kana-on', !!(state.kana && k && k.dialogue));
+  if(k){
+    if(exBox) $$('#panelExamples .ex-item[data-i]').forEach(item => {
+      const i = +item.dataset.i, r = (k.ex || [])[i], el = item.querySelector('.ex-ja');
+      if(r && el) el.innerHTML = state.kana ? r : escHtml(((txt.examples || [])[i] || {}).ja || '');
+    });
+    if(dlgBox) $$('#panelDialogue .dlg-item[data-i]').forEach(item => {
+      const i = +item.dataset.i, r = (k.dialogue || [])[i], el = item.querySelector('.dlg-ja');
+      if(r && el) el.innerHTML = state.kana ? r : escHtml(((txt.dialogue || [])[i] || {}).ja || '');
+    });
+  }
+  $$('.lp-ph-ja[data-ruby]').forEach(el => {
+    el.innerHTML = state.kana ? el.dataset.ruby : escHtml(el.dataset.ja || '');
   });
+  if(rdBox && notes){
+    $$('#panelReading .rd-s').forEach(el => {
+      const n = notes[+el.dataset.s];
+      if(n) el.innerHTML = state.kana ? n.ruby : escHtml(n.s);
+    });
+  }
 }
 function toggleKana(){
   state.kana = !state.kana;
@@ -1653,6 +1750,8 @@ function renderLessonContent(no){
   const ex = txt && txt.examples ? txt.examples : [];
   const dlg = txt && txt.dialogue ? txt.dialogue : [];
   const rd = txt && txt.reading ? txt.reading : null;
+  const k = lessonKana();
+  const pts = lessonPoints();
 
   $('#ltWords').textContent = lesson ? lesson.words.length : '—';
   $('#ltExamples').textContent = ex.length || '—';
@@ -1662,7 +1761,7 @@ function renderLessonContent(no){
   const exBox = $('#panelExamples');
   if(ex.length){
     exBox.innerHTML =
-      `<div class="lead-note"><span><b>例文</b> · 本课例句</span><span class="lead-tools"><span>${ex.length} 句</span>${playBtnHtml('exPlay', "toggleTextList('examples')", '播放全部例句')}</span></div>` +
+      `<div class="lead-note"><span><b>例文</b> · 本课例句</span><span class="lead-tools"><span>${ex.length} 句</span>${(k && k.ex && k.ex.length) ? kanaBtnHtml() : ''}${playBtnHtml('exPlay', "toggleTextList('examples')", '播放全部例句')}</span></div>` +
       `<div class="text-card">` +
       ex.map((e, i) => `<div class="ex-item" data-i="${i}">` +
         `<div class="ex-ja" lang="ja">${escHtml(e.ja)}</div>` +
@@ -1670,7 +1769,8 @@ function renderLessonContent(no){
         `<div class="ex-zh">${escHtml(e.zh)}</div>` +
       `</div>`).join('') +
       `</div>` +
-      `<p class="foot-note">例句来自《大家的日语 初级 II》第 ${no} 課，按教材顺序排列。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。</p>`;
+      (pts ? pointsCardHtml(pts) : '') +
+      `<p class="foot-note">例句来自《大家的日语 初级 II》第 ${no} 課，按教材顺序排列。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。` + (pts ? `下方「本课要点」汇总当课句型与会话惯用表达，点「例 N」可跳听对应例句。` : ``) + `</p>`;
   } else {
     exBox.innerHTML = pendingBlock('本课例句待收录', '录入后会按教材顺序显示在这里。');
   }
@@ -1679,7 +1779,7 @@ function renderLessonContent(no){
   if(dlg.length){
     const theme = txt.theme || '';
     dlgBox.innerHTML =
-      `<div class="lead-note"><span><b>会話</b>` + (theme ? ` · <span class="sp" lang="ja">${escHtml(theme)}</span>` : '') + `</span><span class="lead-tools"><span>${dlg.length} 句</span>${playBtnHtml('dlgPlay', "toggleTextList('dialogue')", '播放全部会话')}</span></div>` +
+      `<div class="lead-note"><span><b>会話</b>` + (theme ? ` · <span class="sp" lang="ja">${escHtml(theme)}</span>` : '') + `</span><span class="lead-tools"><span>${dlg.length} 句</span>${(k && k.dialogue && k.dialogue.length) ? kanaBtnHtml() : ''}${playBtnHtml('dlgPlay', "toggleTextList('dialogue')", '播放全部会话')}</span></div>` +
       `<div class="text-card">` +
       dlg.map((l, i) => `<div class="dlg-item" data-i="${i}">` +
         `<span class="dlg-who">${escHtml(l.who)}</span>` +
@@ -1688,7 +1788,7 @@ function renderLessonContent(no){
         `<div class="dlg-zh">${escHtml(l.zh)}</div>` +
       `</div>`).join('') +
       `</div>` +
-      `<p class="foot-note">会话按教材对话顺序排列，人物名使用中文译名。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。</p>`;
+      `<p class="foot-note">会话按教材对话顺序排列，人物名使用中文译名。点任意一句只播放该句原声，再点一下停止；右上角按钮从头连续播放全部。` + (pts ? `会话不做逐句解析，惯用表达见例句页「本课要点」。` : ``) + `</p>`;
   } else {
     dlgBox.innerHTML = pendingBlock('本课会话待收录', '录入后会按对话顺序显示在这里。');
   }
@@ -1710,11 +1810,10 @@ function renderLessonContent(no){
       ? `<div class="rd-zh">` + zhParts.map((z, i) => `<span class="rd-zh-s" data-s="${i}">${escHtml(z)}</span>`).join('') + `</div>`
       : (rd.zh ? `<div class="rd-zh">${escHtml(rd.zh)}</div>` : '');
     rdBox.innerHTML =
-      `<div class="lead-note"><span><b>読解</b> · 练习题后的短文</span><span>1 篇</span></div>` +
+      `<div class="lead-note"><span><b>読解</b> · 练习题后的短文</span><span class="lead-tools"><span>1 篇</span>${rnotes ? kanaBtnHtml() : ''}</span></div>` +
       `<div class="text-card">` +
       `<div class="rd-head">` +
         `<div class="rd-title" lang="ja">${escHtml(rd.title || '')}</div>` +
-        (rnotes ? `<button class="rd-kana" id="rdKanaBtn" type="button" aria-pressed="${state.kana ? 'true' : 'false'}" onclick="toggleKana()" aria-label="显示或隐藏假名注音">かな</button>` : '') +
         `<button class="rd-play" id="rdPlay" type="button" onclick="toggleReading()" aria-label="朗读全文">` +
           `<svg class="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>` +
           `<svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>` +
@@ -1869,6 +1968,8 @@ $('#panelReading').addEventListener('click', e => {
   playReading(+s.dataset.s, true);
 });
 $('#panelExamples').addEventListener('click', e => {
+  const pe = e.target.closest('.lp-ex');
+  if(pe){ playTextList('examples', +pe.dataset.ex, true); return; }
   const item = e.target.closest('.ex-item');
   if(!item) return;
   if(item.classList.contains('on')){ stopSpeech(); return; }
