@@ -845,6 +845,91 @@ svg{display:inline-block}
   .rd-body{padding:12px 16px 18px;font-size:16px}
   .rd-zh{padding:0 16px 18px}
 }
+
+/* ---------- 单词详解 drawer ---------- */
+.tag-detail{
+  display:inline-flex;align-items:center;flex:none;
+  font-size:10px;font-weight:600;letter-spacing:.04em;
+  padding:2px 7px;border-radius:5px;
+  background:var(--accent-soft);color:var(--accent-2);
+}
+.wd-mask{
+  position:fixed;inset:0;z-index:75;
+  display:flex;justify-content:flex-end;
+  background:rgba(26,24,21,.34);backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;transition:opacity .24s ease;
+}
+.wd-mask.on{opacity:1;pointer-events:auto}
+.wd-drawer{
+  width:min(430px,100vw);height:100%;
+  display:flex;flex-direction:column;
+  background:var(--paper);border-left:1px solid var(--line);
+  box-shadow:-16px 0 46px rgba(26,24,21,.18);
+  transform:translateX(26px);transition:transform .3s cubic-bezier(.22,.9,.28,1);
+}
+.wd-mask.on .wd-drawer{transform:none}
+.wd-dhead{
+  flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding:22px 24px 14px;border-bottom:1px solid var(--line-2);
+}
+.wd-kicker{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--accent);margin-bottom:3px}
+.wd-dhead h3{font-family:var(--font-serif);font-size:20px;font-weight:600;letter-spacing:.02em}
+.wd-close{
+  width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;
+  background:var(--paper-2);color:var(--ink-2);transition:background .16s ease,color .16s ease;
+}
+.wd-close svg{width:14px;height:14px}
+.wd-close:hover{background:var(--accent-soft);color:var(--accent)}
+.wd-dbody{flex:1 1 auto;overflow-y:auto;padding:18px 24px 28px}
+.wd-body{padding-bottom:8px}
+.wd-top{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.wd-word{font-family:var(--font-jp);font-size:32px;font-weight:600;line-height:1.25;letter-spacing:.01em;color:var(--ink)}
+.wd-ac{margin-top:10px;flex:none;font-family:var(--font-jp);font-size:14px;font-weight:600;color:var(--accent);line-height:1;letter-spacing:0}
+.wd-ac.none{color:var(--ink-3);font-weight:400;font-size:12px;margin-top:14px}
+.wd-read{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:6px;color:var(--ink-3);font-size:12.5px;letter-spacing:.02em}
+.wd-read .jp{font-family:var(--font-jp);font-size:14px;letter-spacing:.06em;color:var(--ink-2)}
+.wd-read .dot{opacity:.55}
+.wd-romaji{letter-spacing:.03em}
+.wd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.wd-tag{font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.6;padding:3px 8px;border-radius:6px;background:var(--paper-2);color:var(--ink-2)}
+.wd-tag.accent{background:var(--accent-soft);color:var(--accent-2)}
+.wd-acts{display:flex;gap:8px;margin-top:14px}
+.wd-btn{
+  flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:12.5px;font-weight:600;color:var(--ink-2);
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.wd-btn svg{width:15px;height:15px;flex:none}
+.wd-btn:hover{background:var(--accent-soft);border-color:#EFD5D0;color:var(--accent-2)}
+.wd-btn.primary{background:var(--accent-soft);border-color:#EFD5D0;color:var(--accent-2)}
+.wd-sec{margin-top:22px}
+.wd-sec-h{display:flex;align-items:baseline;gap:8px;margin-bottom:9px;font-size:11.5px;font-weight:600;letter-spacing:.12em;color:var(--accent)}
+.wd-sec-h span{font-size:11px;font-weight:400;letter-spacing:.02em;color:var(--ink-3)}
+.wd-mean{font-size:18px;font-weight:600;color:var(--ink);line-height:1.5}
+.wd-submean{margin-top:5px;font-size:11.5px;color:var(--ink-3);line-height:1.65}
+.wd-conj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.wd-cj{padding:8px 10px 9px;border-radius:9px;background:var(--surface);border:1px solid var(--line-2);display:flex;flex-direction:column;gap:1px;min-width:0}
+.wd-cl{font-size:10px;font-weight:600;letter-spacing:.05em;color:var(--ink-3)}
+.wd-cf{font-family:var(--font-jp);font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.45}
+.wd-ck{font-family:var(--font-jp);font-size:10.5px;color:var(--ink-3);letter-spacing:.03em;line-height:1.4}
+.wd-ex{
+  position:relative;display:block;width:100%;text-align:left;
+  padding:12px 36px 12px 13px;border-radius:10px;background:var(--surface);
+  border:1px solid var(--line-2);transition:background .16s ease,border-color .16s ease;
+}
+.wd-ex+.wd-ex{margin-top:8px}
+.wd-ex:hover,.wd-ex.on{background:var(--accent-soft);border-color:#EFD5D0}
+.wd-ex-ja{font-family:var(--font-jp);font-size:16px;line-height:2.05;color:var(--ink);letter-spacing:.01em;font-weight:500}
+.wd-ex-ja ruby{ruby-position:over;ruby-align:center}
+.wd-ex-ja rt{font-size:.55em;font-weight:400;color:var(--ink-3);letter-spacing:0}
+.wd-hit{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1.8px;text-underline-offset:5px}
+.wd-ex-romaji{font-size:11px;line-height:1.55;color:var(--ink-3);letter-spacing:.03em;margin-top:3px;word-break:break-word}
+.wd-ex-zh{font-size:13px;line-height:1.6;color:var(--ink-2);margin-top:6px}
+.wd-ex-play{position:absolute;right:10px;top:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--paper-2);color:var(--ink-2)}
+.wd-ex-play svg{width:11px;height:11px;margin-left:1px}
+.wd-ex.on .wd-ex-play{background:var(--accent);color:#fff}
+.wd-foot{font-size:11px;line-height:1.75;color:var(--ink-3);margin-top:18px}
 </style>
 </head>
 <body>
@@ -1163,9 +1248,26 @@ svg{display:inline-block}
   </div>
 </div>
 
+<!-- 单词详解 drawer -->
+<div class="wd-mask" id="wdMask" onclick="closeWordDetail()">
+  <aside class="wd-drawer" role="dialog" aria-modal="true" aria-labelledby="wdDrawerTitle" onclick="event.stopPropagation()">
+    <div class="wd-dhead">
+      <div>
+        <div class="wd-kicker" id="wdDrawerSub">第 31 課</div>
+        <h3 id="wdDrawerTitle">单词详解</h3>
+      </div>
+      <button class="wd-close" type="button" onclick="closeWordDetail()" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="wd-dbody" id="wordDetailBody"></div>
+  </aside>
+</div>
+
 <script src="vocab.js"></script>
 <script src="content.js"></script>
 <script src="notes.js"></script>
+<script src="word-detail.js"></script>
 <script>
 
 /* ==================== 状态 ==================== */
@@ -1891,12 +1993,97 @@ function renderLessons(){
 }
 
 /* ==================== 渲染：单词 ==================== */
+/* ============================================================
+   单词详解 drawer（第 31 课样张）
+   ============================================================ */
+let wdToken = 0;
+function wordDetailFor(no, i){
+  const all = window.WORD_DETAIL || {};
+  return (all[String(no)] || [])[i] || null;
+}
+function wordDetailHtml(w, d){
+  const ac = (w.ac === undefined || w.ac === null)
+    ? '<span class="wd-ac none" title="音调资料未收录">—</span>'
+    : `<span class="wd-ac" title="音调 ${w.ac} · ${acType(w.ac)}">${AC_CIRCLED[w.ac] || ('[' + w.ac + ']')}</span>`;
+  const conj = (d.conj || []).map(c =>
+    `<div class="wd-cj"><span class="wd-cl">${escHtml(c.label)}</span>` +
+    `<span class="wd-cf" lang="ja">${escHtml(c.form)}</span>` +
+    `<span class="wd-ck" lang="ja">${escHtml(c.kana)}</span></div>`).join('');
+  const ex = (d.examples || []).map(e =>
+    `<button class="wd-ex" type="button" data-audio="${escHtml(e.audio || '')}" data-ja="${escHtml(e.ja || '')}" onclick="playWordExample(this)" aria-label="播放例句：${escHtml(e.ja || '')}">` +
+      `<div class="wd-ex-ja" lang="ja">${e.ruby}</div>` +
+      `<div class="wd-ex-romaji" lang="ja">${escHtml(e.romaji || '')}</div>` +
+      `<div class="wd-ex-zh">${escHtml(e.zh || '')}</div>` +
+      `<span class="wd-ex-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.4v13.2a.6.6 0 0 0 .92.5l10-6.6a.6.6 0 0 0 0-1L8.92 4.9a.6.6 0 0 0-.92.5z"/></svg></span>` +
+    `</button>`).join('');
+  return `<div class="wd-body">` +
+    `<div class="wd-top"><div class="wd-word" lang="ja">${escHtml(w.k)}</div>${ac}</div>` +
+    `<div class="wd-read"><span class="jp" lang="ja">${escHtml(w.r)}</span><span class="dot">·</span><span class="wd-romaji">${escHtml(d.romaji || '')}</span></div>` +
+    `<div class="wd-tags">` +
+      `<span class="wd-tag">${escHtml(w.d || w.p || '')}</span>` +
+      (w.key ? `<span class="wd-tag accent">重点</span>` : '') +
+      (w.a ? `<span class="wd-tag">真人音频</span>` : '') +
+    `</div>` +
+    `<div class="wd-acts">` +
+      `<button class="wd-btn primary" type="button" onclick="playSheetWord(1)" aria-label="播放真人发音">` +
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>真人发音</button>` +
+      `<button class="wd-btn" type="button" onclick="playSheetWord(0.72)" aria-label="慢速播放">` +
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>慢速 0.7×</button>` +
+    `</div>` +
+    `<div class="wd-sec"><div class="wd-sec-h">释义 <span>中文</span></div>` +
+      `<p class="wd-mean">${escHtml(w.m || '')}</p>` +
+      `<p class="wd-submean">${escHtml(w.d || w.p || '')}${w.ac !== undefined && w.ac !== null ? ` · 音调 ${w.ac}（${acType(w.ac)}）` : ' · 音调未收录'}</p>` +
+    `</div>` +
+    (conj ? `<div class="wd-sec"><div class="wd-sec-h">动词变体 <span>${(d.conj || []).length} 种</span></div><div class="wd-conj">${conj}</div></div>` : '') +
+    (ex ? `<div class="wd-sec"><div class="wd-sec-h">参考例句 <span>${(d.examples || []).length} 句</span></div>${ex}</div>` : '') +
+    `<p class="wd-foot">第 ${state.lesson} 課 · 单词详解样张。例句为自编参考例句，点句子可听神经语音；动词变体按词形规则生成。</p>` +
+  `</div>`;
+}
+function openWordDetail(i){
+  const w = state.words[i], d = wordDetailFor(state.lesson, i);
+  if(!w || !d) return;
+  state.wdIndex = i;
+  document.getElementById('wdDrawerSub').textContent = `第 ${state.lesson} 課 · 单词详解`;
+  document.getElementById('wordDetailBody').innerHTML = wordDetailHtml(w, d);
+  document.querySelectorAll('.wd-ex.on').forEach(x => x.classList.remove('on'));
+  document.getElementById('wdMask').classList.add('on');
+  playSheetWord(1);
+}
+function closeWordDetail(){
+  document.getElementById('wdMask').classList.remove('on');
+  stopSpeech();
+}
+function playSheetWord(rate){
+  const w = state.words[state.wdIndex];
+  if(!w) return;
+  stopSpeech();
+  const tk = ++wdToken;
+  const done = r => {
+    if(tk !== wdToken) return;
+    if(r !== true) speak(w.r || w.k);
+  };
+  if(w.a) playClip(w.a, rate).then(done); else done(false);
+}
+function playWordExample(el){
+  const audio = el.dataset.audio, ja = el.dataset.ja || '';
+  stopSpeech();
+  const tk = ++wdToken;
+  document.querySelectorAll('.wd-ex.on').forEach(x => x.classList.remove('on'));
+  el.classList.add('on');
+  const done = r => {
+    if(tk !== wdToken) return;
+    if(r !== true && ja) speak(ja);
+  };
+  if(audio) playClip(audio, 1).then(done); else done(false);
+}
+
 function renderWords(){
   const list = document.getElementById('wordList');
   list.innerHTML = state.words.map((w,i)=>{
     const showKana = w.k !== w.r;
+    const hasDetail = !!wordDetailFor(state.lesson, i);
     return `<article class="word-row" data-i="${i}" data-pos="${w.p}" data-key="${w.key?1:0}">
-      <div class="word-head" role="button" tabindex="0" aria-label="${w.k} ${w.r} ${w.ac!==undefined?'音调'+w.ac+' ':''}${w.key?'重点单词 ':''}朗读并展开释义">
+      <div class="word-head" role="button" tabindex="0" aria-label="${w.k} ${w.r} ${w.ac!==undefined?'音调'+w.ac+' ':''}${w.key?'重点单词 ':''}${hasDetail?'查看详解':'朗读并展开释义'}">
         <div class="word-lead">
           <span class="word-k">${w.k}</span>
           ${showKana?`<span class="word-r">${w.r}</span>`:''}
@@ -1904,6 +2091,7 @@ function renderWords(){
           <span class="pos">${w.d||w.p}</span>
           ${w.key?`<span class="tag-key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>重点</span>`:''}
           ${w.a?`<span class="tag-audio" title="真人发音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zm7 9a7 7 0 0 1-14 0h2a5 5 0 0 0 10 0h2z"/></svg>真人</span>`:''}
+          ${hasDetail?`<span class="tag-detail">详解</span>`:''}
         </div>
         <span class="word-quick">${w.m}</span>
         <span class="speak-btn" aria-hidden="true">
@@ -1926,6 +2114,7 @@ function renderWords(){
     const head = row.querySelector('.word-head');
     const act = ()=>{
       const i = +row.dataset.i;
+      if(wordDetailFor(state.lesson, i)){ openWordDetail(i); return; }
       const wasOpen = row.classList.contains('open');
       list.querySelectorAll('.word-row').forEach(r=>r.classList.remove('open'));
       if(!wasOpen) row.classList.add('open');
