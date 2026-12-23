@@ -736,6 +736,40 @@ svg{display:inline-block}
   -webkit-box-decoration-break:clone;box-decoration-break:clone;
 }
 .rd-zh-s.on{background:var(--accent-soft);color:var(--ink)}
+.rd-kana{
+  flex:none;height:32px;margin-top:4px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--line);background:transparent;color:var(--ink-2);
+  font-family:var(--font);font-size:12.5px;font-weight:600;letter-spacing:.08em;cursor:pointer;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.rd-kana:hover{background:var(--paper-2)}
+.rd-kana[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
+.rd-nbtn{
+  display:inline-block;margin-left:4px;padding:0 6px;border:0;border-radius:6px;
+  background:var(--accent-soft);color:var(--accent-deep);
+  font-family:var(--font);font-size:11px;font-weight:600;line-height:1.7;letter-spacing:0;vertical-align:2px;cursor:pointer;
+  transition:background .16s ease,color .16s ease;
+}
+.rd-nbtn:hover{background:rgba(184,65,58,.18)}
+.rd-nbtn[aria-expanded="true"]{background:var(--accent);color:#fff}
+.rd-nt{
+  display:block;margin:10px 0 14px;padding:13px 16px 14px 16px;
+  border-left:2px solid var(--accent);border-radius:8px;background:var(--bg-elev);
+  font-family:var(--font);font-size:13px;line-height:1.75;letter-spacing:0;color:var(--ink);
+  cursor:default;
+}
+.nt-h{display:block;margin-bottom:6px;font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--accent)}
+.nt-kana{display:block;padding-bottom:9px;margin-bottom:2px;border-bottom:1px solid var(--line-soft);color:var(--ink-2);font-size:13px;line-height:1.85;letter-spacing:.04em}
+.nt-w{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 8px;padding:4px 0}
+.nt-wd{font-weight:600;font-size:13.5px;line-height:1.65;color:var(--ink)}
+.nt-r{font-weight:400;font-size:12px;color:var(--accent);letter-spacing:.03em}
+.nt-z{font-size:12.5px;line-height:1.65;color:var(--ink-2);min-width:0}
+.nt-p{display:inline-block;margin-right:5px;padding:0 5px;border-radius:4px;background:var(--fill);color:var(--ink-3);font-size:10.5px;line-height:1.7;vertical-align:1px}
+.nt-sep{display:block;border-top:1px solid var(--line-soft);margin:8px 0 6px}
+.nt-note{display:block;position:relative;margin-top:5px;padding-left:14px;font-size:12.5px;line-height:1.7;color:var(--ink)}
+.nt-note::before{content:"";position:absolute;left:2px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.rd-s ruby{ruby-position:over}
+.rd-s rt{font-size:.56em;font-weight:400;color:var(--ink-3);letter-spacing:0}
 .rd-play{
   flex:0 0 auto;width:40px;height:40px;border-radius:50%;
   display:grid;place-items:center;background:transparent;color:var(--accent);
@@ -1085,6 +1119,7 @@ svg{display:inline-block}
 
 <script src="vocab.js"></script>
 <script src="content.js"></script>
+<script src="notes.js"></script>
 <script>
 
 /* ==================== 状态 ==================== */
@@ -1093,6 +1128,7 @@ const state = {
   words:L26,
   queue:[],
   settings:{count:47, order:'seq', repeat:3, repeatGap:2, wordGap:4, rate:0.9, beep:true, keyOnly:false},
+  kana:false,
   idx:0, rep:0, paused:false, peeking:false, startedAt:0
 };
 let runToken = 0;
@@ -1421,6 +1457,58 @@ function followActive(el){
   window.scrollTo({ top: y, behavior: 'smooth' });
 }
 /* 短文：优先播逐句原声，缺失或失败时回退系统朗读；点句从该句连读 */
+function readingNotes(){
+  return (window.READING_NOTES || {})[String(state.lesson)] || null;
+}
+function sentenceText(el){
+  const ns = readingNotes();
+  const n = ns && ns[+el.dataset.s];
+  return (n && n.s) || el.textContent || '';
+}
+function noteCardHtml(n, i){
+  const words = (n.words || []).map(w =>
+    `<span class="nt-w"><span class="nt-wd">${escHtml(w[0])}</span><span class="nt-r">${escHtml(w[1])}</span>` +
+    `<span class="nt-z"><span class="nt-p">${escHtml(w[2])}</span>${escHtml(w[3])}</span></span>`).join('');
+  const notes = (n.notes || []).map(t => `<span class="nt-note">${escHtml(t)}</span>`).join('');
+  return `<span class="rd-nt" data-s="${i}" role="note">` +
+    `<span class="nt-h">句下注</span>` +
+    `<span class="nt-kana">${escHtml(n.kana || '')}</span>` +
+    words +
+    (notes ? `<span class="nt-sep"></span>${notes}` : '') +
+  `</span>`;
+}
+function toggleNote(i){
+  const panel = document.getElementById('panelReading');
+  const notes = readingNotes();
+  if(!panel || !notes || !notes[i]) return;
+  const cards = Array.from(document.querySelectorAll('#panelReading .rd-nt'));
+  const wasOpen = cards.some(el => +el.dataset.s === i);
+  cards.forEach(el => el.remove());
+  document.querySelectorAll('#panelReading .rd-nbtn').forEach(b => b.setAttribute('aria-expanded','false'));
+  if(wasOpen) return;
+  const btn = panel.querySelector('.rd-nbtn[data-s="' + i + '"]');
+  if(!btn) return;
+  btn.setAttribute('aria-expanded','true');
+  btn.insertAdjacentHTML('afterend', noteCardHtml(notes[i], i));
+  const card = btn.nextElementSibling;
+  if(card && card.classList.contains('rd-nt')) followActive(btn);
+}
+function applyKanaUI(){
+  const panel = document.getElementById('panelReading');
+  const notes = readingNotes();
+  const btn = document.getElementById('rdKanaBtn');
+  if(btn) btn.setAttribute('aria-pressed', state.kana ? 'true' : 'false');
+  if(!panel || !notes) return;
+  document.querySelectorAll('#panelReading .rd-s').forEach(el => {
+    const n = notes[+el.dataset.s];
+    if(!n) return;
+    el.innerHTML = state.kana ? n.ruby : escHtml(n.s);
+  });
+}
+function toggleKana(){
+  state.kana = !state.kana;
+  applyKanaUI();
+}
 async function playReading(fromIdx, single){
   stopSpeech();
   const spans = Array.from(document.querySelectorAll('#panelReading .rd-s'));
@@ -1448,7 +1536,7 @@ async function playReading(fromIdx, single){
       if(r === null) return;
       ok = r === true;
     }
-    if(!ok) await speak(el.textContent || '', token);
+    if(!ok) await speak(sentenceText(el), token);
     if(token !== readingToken) return;
   }
   if(token === readingToken) clearReadingUI();
@@ -1549,10 +1637,15 @@ function renderLessonContent(no){
 
   const rdBox = document.getElementById('panelReading');
   if(rd && rd.ja){
+    const rnotes = readingNotes();
     let si = 0;
     const paras = readingParts(rd.ja);
     const body = paras.map(arr => `<p class="rd-p">` +
-      arr.map(s => `<span class="rd-s" data-s="${si++}">${escHtml(s)}</span>`).join('') +
+      arr.map(s => {
+        const i = si++;
+        return `<span class="rd-s" data-s="${i}">${escHtml(s)}</span>` +
+          (rnotes && rnotes[i] ? `<button class="rd-nbtn" type="button" data-s="${i}" aria-expanded="false" aria-label="查看第 ${i + 1} 句解析">解</button>` : '');
+      }).join('') +
       `</p>`).join('');
     const zhParts = readingZhParts(rd, si);
     const zhHtml = zhParts
@@ -1563,6 +1656,7 @@ function renderLessonContent(no){
       `<div class="text-card">` +
       `<div class="rd-head">` +
         `<div class="rd-title" lang="ja">${escHtml(rd.title || '')}</div>` +
+        (rnotes ? `<button class="rd-kana" id="rdKanaBtn" type="button" aria-pressed="${state.kana ? 'true' : 'false'}" onclick="toggleKana()" aria-label="显示或隐藏假名注音">かな</button>` : '') +
         `<button class="rd-play" id="rdPlay" type="button" onclick="toggleReading()" aria-label="朗读全文">` +
           `<svg class="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>` +
           `<svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>` +
@@ -1571,7 +1665,8 @@ function renderLessonContent(no){
       `<div class="rd-body" lang="ja">${body}</div>` +
       zhHtml +
       `</div>` +
-      `<p class="foot-note">点任意一句只读该句，中文译文同步高亮，再点一下停止；右上角按钮从头连播全文。</p>`;
+      `<p class="foot-note">点任意一句只读该句，中文译文同步高亮，再点一下停止；右上角按钮从头连播全文。` + (rnotes ? `点句尾「解」看这句的假名、逐词与语法注。` : ``) + `</p>`;
+    if(state.kana) applyKanaUI();
   } else {
     rdBox.innerHTML = pendingBlock('本课短文待收录', '教材第 ' + no + ' 課「問題」最后的短文尚未录入。');
   }
@@ -1614,6 +1709,9 @@ function setLessonTab(tab){
   if(changed) window.scrollTo(0, 0);
 }
 document.getElementById('panelReading').addEventListener('click', e => {
+  const nb = e.target.closest('.rd-nbtn');
+  if(nb){ toggleNote(+nb.dataset.s); return; }
+  if(e.target.closest('.rd-nt')) return;
   const s = e.target.closest('.rd-s');
   if(!s) return;
   if(s.classList.contains('on')){ stopSpeech(); return; }
