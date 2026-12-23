@@ -2036,7 +2036,7 @@ function wordDetailHtml(w, d){
     `<p class="wd-foot">第 ${state.lesson} 課 · 单词详解样张。例句为自编参考例句，点句子可听神经语音；动词变体按词形规则生成。</p>` +
   `</div>`;
 }
-function openWordDetail(i, row){
+function openWordDetail(i){
   const w = state.words[i], d = wordDetailFor(state.lesson, i);
   if(!w || !d) return;
   state.wdIndex = i;
@@ -2044,8 +2044,7 @@ function openWordDetail(i, row){
   $('#wordSheetBody').innerHTML = wordDetailHtml(w, d);
   $$('.wd-ex.on').forEach(x => x.classList.remove('on'));
   openSheet('#wordSheet');
-  if(row){ $$('.word.playing').forEach(r => r.classList.remove('playing')); row.classList.add('playing'); }
-  playSheetWord(1);
+  /* 打开时不自动播放，避免用户马上点「真人发音」时听成两次；点喇叭或例句才播放 */
 }
 function closeWordSheet(){
   closeSheet('#wordSheet');
@@ -2108,7 +2107,7 @@ function renderWords(){
   list.querySelectorAll('.word').forEach(row => {
     row.addEventListener('click', () => {
       const i = +row.dataset.i;
-      if (wordDetailFor(state.lesson, i)) { openWordDetail(i, row); return; }
+      if (wordDetailFor(state.lesson, i)) { openWordDetail(i); return; }
       playOne(i, row);
     });
   });

@@ -2047,7 +2047,7 @@ function openWordDetail(i){
   document.getElementById('wordDetailBody').innerHTML = wordDetailHtml(w, d);
   document.querySelectorAll('.wd-ex.on').forEach(x => x.classList.remove('on'));
   document.getElementById('wdMask').classList.add('on');
-  playSheetWord(1);
+  /* 打开时不自动播放，避免用户马上点「真人发音」时听成两次；点喇叭或例句才播放 */
 }
 function closeWordDetail(){
   document.getElementById('wdMask').classList.remove('on');
