@@ -685,6 +685,13 @@ input{font:inherit;color:inherit;background:none;border:0}
 .lead-tools{display:inline-flex;align-items:center;gap:8px}
 .rd-play.sm{width:34px;height:34px;margin-top:-8px}
 .rd-play.sm svg{width:16px;height:16px}
+.rd-prog{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
+.rd-prog-track{flex:1;min-width:0;height:3px;border-radius:999px;background:var(--fill);overflow:hidden}
+.rd-prog-fill{display:block;height:100%;width:0;border-radius:inherit;background:var(--accent);transition:width .5s var(--ease)}
+.rd-prog-meta{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1;color:var(--ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd-prog-loop{display:inline-flex;align-items:center;gap:3px;height:17px;padding:0 6px 0 5px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:600;letter-spacing:.04em}
+.rd-prog-loop svg{width:9px;height:9px}
+.rd-prog-loop[hidden]{display:none}
 .ex-item,.dlg-item{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s ease}
 .ex-item.on,.dlg-item.on,.ex-item:active,.dlg-item:active{background:var(--accent-soft)}
 .rd-body{
@@ -1468,6 +1475,10 @@ function stopSpeech(){
 function clearReadingUI(){
   $$('.rd-s.on,.rd-zh-s.on,.ex-item.on,.dlg-item.on').forEach(el => el.classList.remove('on'));
   ['#rdPlay','#exPlay','#dlgPlay'].forEach(s => { const b = $(s); if(b) b.classList.remove('on'); });
+  const rb = $('#rdPlay');
+  if(rb) rb.setAttribute('aria-label', '循环朗读全文');
+  const total = $$('#panelReading .rd-s').length;
+  if(total) setReadingProg(-1, total, false);
 }
 /* 中译逐句拆分：优先用与日文句一一对应的 zhParts，其次按中文句末标点自动切分；句数对不上则返回 null（不高亮） */
 function readingZhParts(rd, n){
@@ -1632,28 +1643,43 @@ async function playReading(fromIdx, single){
   if(!spans.length) return;
   const token = ++readingToken;
   const btn = $('#rdPlay');
-  if(btn && !single) btn.classList.add('on');
+  const looping = !single;
+  if(btn && looping){
+    btn.classList.add('on');
+    btn.setAttribute('aria-label', '停止朗读全文');
+  }
   const rd = (lessonText(state.lesson) || {}).reading || {};
   const clips = Array.isArray(rd.audio) ? rd.audio : [];
   clips.forEach(preloadClip);
-  const start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < spans.length) ? fromIdx : 0;
-  const end = single ? start + 1 : spans.length;
-  for(let i = start; i < end; i++){
-    if(token !== readingToken) return;
-    const el = spans[i];
-    $$('#panelReading .rd-s.on, #panelReading .rd-zh-s.on').forEach(s => s.classList.remove('on'));
-    el.classList.add('on');
-    const zh = $('#panelReading .rd-zh-s[data-s="' + i + '"]');
-    if(zh) zh.classList.add('on');
-    followActive(el);
-    let ok = false;
-    if(clips[i]){
-      const r = await playClip(clips[i], state.settings.rate || 1);
+  const total = spans.length;
+  const start = (typeof fromIdx === 'number' && fromIdx >= 0 && fromIdx < total) ? fromIdx : 0;
+  const end = single ? start + 1 : total;
+  for(let i = start; ; ){
+    for(; i < end; i++){
       if(token !== readingToken) return;
-      if(r === null) return;
-      ok = r === true;
+      const el = spans[i];
+      if(looping) setReadingProg(i, total, true);
+      $$('#panelReading .rd-s.on, #panelReading .rd-zh-s.on').forEach(s => s.classList.remove('on'));
+      el.classList.add('on');
+      const zh = $('#panelReading .rd-zh-s[data-s="' + i + '"]');
+      if(zh) zh.classList.add('on');
+      followActive(el);
+      let ok = false;
+      if(clips[i]){
+        const r = await playClip(clips[i], state.settings.rate || 1);
+        if(token !== readingToken) return;
+        if(r === null) return;
+        ok = r === true;
+      }
+      if(!ok) await speak(sentenceText(el), token);
+      if(token !== readingToken) return;
     }
-    if(!ok) await speak(sentenceText(el), token);
+    if(!looping || token !== readingToken) break;
+    /* 单曲循环：整篇读完留一口换气的空隙，清掉高亮后从第一句重来，直到点停止 */
+    $$('#panelReading .rd-s.on, #panelReading .rd-zh-s.on').forEach(s => s.classList.remove('on'));
+    await playClip(clipUrl(520), 1);
+    if(token !== readingToken) return;
+    i = 0;
   }
   if(token === readingToken) clearReadingUI();
 }
@@ -1843,6 +1869,30 @@ function playBtnHtml(id, action, label){
     `<svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>` +
   `</button>`;
 }
+/* 全文连播进度：标题下方一条细轨 + 「第几句 / 共几句」，播时亮起「循环」小标 */
+function progHtml(total){
+  return `<div class="rd-prog" id="rdProg">` +
+    `<div class="rd-prog-track" role="progressbar" aria-label="全文朗读进度" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="0" aria-valuetext="共 ${total} 句"><i class="rd-prog-fill"></i></div>` +
+    `<span class="rd-prog-meta"><span class="rd-prog-txt">共 ${total} 句</span>` +
+    `<span class="rd-prog-loop" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>循环</span></span>` +
+  `</div>`;
+}
+function setReadingProg(i, total, looping){
+  const box = document.getElementById('rdProg');
+  if(!box || !total) return;
+  const track = box.querySelector('.rd-prog-track');
+  const fill = box.querySelector('.rd-prog-fill');
+  const txt = box.querySelector('.rd-prog-txt');
+  const loop = box.querySelector('.rd-prog-loop');
+  const on = i >= 0;
+  fill.style.width = on ? ((i + 1) / total * 100).toFixed(2) + '%' : '0%';
+  txt.textContent = on ? (i + 1) + ' / ' + total : '共 ' + total + ' 句';
+  loop.hidden = !(on && looping);
+  if(track){
+    track.setAttribute('aria-valuenow', on ? String(i + 1) : '0');
+    track.setAttribute('aria-valuetext', on ? '第 ' + (i + 1) + ' 句，共 ' + total + ' 句' : '共 ' + total + ' 句');
+  }
+}
 function renderLessonContent(no){
   const txt = lessonText(no);
   const lesson = LESSONS.find(l => l.no === no);
@@ -1913,15 +1963,16 @@ function renderLessonContent(no){
       `<div class="text-card">` +
       `<div class="rd-head">` +
         `<div class="rd-title" lang="ja">${escHtml(rd.title || '')}</div>` +
-        `<button class="rd-play" id="rdPlay" type="button" onclick="toggleReading()" aria-label="朗读全文">` +
+        `<button class="rd-play" id="rdPlay" type="button" onclick="toggleReading()" aria-label="循环朗读全文">` +
           `<svg class="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>` +
           `<svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>` +
         `</button>` +
       `</div>` +
+      progHtml(si) +
       `<div class="rd-body" lang="ja">${body}</div>` +
       zhHtml +
       `</div>` +
-      `<p class="foot-note">点任意一句只读该句，中文译文同步高亮，再点一下停止；右上角按钮从头连播全文。` + (rnotes ? `点句尾「解」看这句的假名、逐词与语法注。` : ``) + `</p>`;
+      `<p class="foot-note">点任意一句只读该句，中文译文同步高亮，再点一下停止；右上角按钮从头循环连播全文，播完自动重来，直到点按钮停止。` + (rnotes ? `点句尾「解」看这句的假名、逐词与语法注。` : ``) + `</p>`;
     if(state.kana) applyKanaUI();
   } else {
     rdBox.innerHTML = pendingBlock('本课短文待收录', '教材第 ' + no + ' 課「問題」最后的短文尚未录入。');
