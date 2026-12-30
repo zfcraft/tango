@@ -99,6 +99,8 @@ git checkout <commit> -- index.html mobile.html content.js
 
 ### 1. 修改单词表
 
+> 词表来源与顺序：词条、读音、词性、声调与排列顺序取自社区开源数据集 [vitto4/MinnaNoDS](https://github.com/vitto4/MinnaNoDS)（日文第 2 版词条，第一版独有词已剔除），中文释义与重点词标记参考 [cher112/japanese-learning-tools](https://github.com/cher112/japanese-learning-tools)。它不是出版社官方数据，也没有逐课对照过中文版纸书；数据集自称按第 2 版排列，如与手头教材的单词表顺序或词条不一致，以所用手头那一版的纸书为准，直接重排 `vocab.js` 对应课的数组即可（读音、释义、音频都挂在词条上，会随词条一起移动）。
+
 词表在 `vocab.js`，25 课共 1141 词，按 `L26` … `L50` 定义，每项字段：
 
 | 字段 | 含义 | 示例 |
